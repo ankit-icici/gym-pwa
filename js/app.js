@@ -815,6 +815,11 @@ if ('serviceWorker' in navigator && location.hostname === 'localhost') {
 } else if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 
+  // Have the offline copy checked, and restored if something deleted it.
+  const checkCopy = () => navigator.serviceWorker.ready.then((r) => r.active?.postMessage('check')).catch(() => {});
+  addEventListener('load', checkCopy);
+  addEventListener('online', checkCopy);
+
   // A new version has taken over: show it as soon as nothing can be disturbed.
   // The very first install also takes over, but there is nothing to switch.
   let had = !!navigator.serviceWorker.controller;

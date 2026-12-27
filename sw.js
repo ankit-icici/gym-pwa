@@ -3,7 +3,7 @@
    A deploy installs in the background; an open app then switches to it by
    itself, only on the home screen (see the end of js/app.js).
    Bump CACHE whenever you ship changes. */
-const CACHE = 'gym-v23';
+const CACHE = 'gym-v24';
 const SHELL = [
   './',
   './index.html',
@@ -567,6 +567,40 @@ self.addEventListener('activate', (e) => {
         }
       }),
   );
+});
+
+/* The saved copy can be lost after install: apps on this address share one
+   storage, and one of them once deleted what was not its own. So every opening
+   asks for a check, and whatever is missing is fetched again. Only while the
+   server still has this very version, or files of two versions would mix; when
+   it has a newer one, that installs whole by itself. */
+const isCurrent = async () => {
+  const res = await fetch(new Request('./sw.js', { cache: 'reload' }));
+  return res.ok && (await res.text()).includes(`const CACHE = '${CACHE}';`);
+};
+
+async function restore() {
+  const cache = await caches.open(CACHE);
+  const have = new Set((await cache.keys()).map((r) => r.url));
+  const lost = SHELL.filter((url) => !have.has(new URL(url, self.registration.scope).href));
+  if (!lost.length || !(await isCurrent())) return;
+  // Code is kept only once all of it is here and still this version.
+  const code = await Promise.all(lost.filter((url) => !url.includes('/img/')).map(async (url) => {
+    const res = await fetch(new Request(url, { cache: 'reload' }));
+    if (!res.ok) throw new Error(`${res.status} ${url}`);
+    return [url, new Response(await res.blob(), { headers: { 'content-type': res.headers.get('content-type') ?? '' } })];
+  }));
+  if (!(await isCurrent())) return;
+  await Promise.all(code.map(([url, res]) => cache.put(url, res)));
+  // A photograph never changes under its name, so each one counts by itself.
+  await Promise.allSettled(lost.filter((url) => url.includes('/img/')).map((url) => save(cache, url)));
+}
+
+let restoring = null;
+self.addEventListener('message', (e) => {
+  if (e.data !== 'check') return;
+  restoring ??= restore().catch(() => {}).finally(() => { restoring = null; });
+  e.waitUntil(restoring);
 });
 
 /* A version is used whole or not at all: whatever this one saved answers, with

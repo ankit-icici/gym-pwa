@@ -37,6 +37,11 @@ home has not been touched, else when the app is put away or home is opened
 again. Never reload any other screen. Pages up to v22 lack this, so `sw.js`
 reopens those once from its side, and the new page returns to where they were.
 
+Every app on `ankit-icici.github.io` shares one Cache Storage, so another app can
+delete this one's copy. Each opening with signal checks it and fetches what is
+missing (`restore` in `sw.js`), but only while the server still has the same
+version. Never delete a cache here that is not named `gym-v…`.
+
 The app is named **The Forge** (user-chosen). The name lives in index.html
 (title + apple-mobile-web-app-title), manifest.webmanifest (name/short_name)
 and the home screen's `setBar` call — keep them in sync if it ever changes.
