@@ -19,7 +19,7 @@ import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
-  buildWorkout, slotAlternatives, regionSequence, slotCounts, orderDay, repBucket,
+  buildWorkout, slotAlternatives, slotOptions, regionSequence, slotCounts, orderDay, repBucket,
   leadsWithCompound, dateKey,
 } from '../js/workout.js';
 
@@ -129,6 +129,17 @@ for (const mod of mods) {
           }
           if (items[i].finisher && alts.some((e) => e.equipment !== 'Bodyweight')) {
             note(`${where}: finisher swaps to non-bodyweight work`);
+          }
+          /* The picker promises every option for a position, each once. */
+          const shown = slotOptions(mod, items, i).flatMap((g) => g.options);
+          const due = mod.exercises.filter((e) => (items[i].finisher
+            ? e.equipment === 'Bodyweight' : e.target === byId[items[i].id].target));
+          if (shown.length !== due.length || due.some((e) => !shown.some((o) => o.e.id === e.id))) {
+            note(`${where}: slot ${i + 1} shows ${shown.length} of ${due.length} options`);
+          }
+          for (const { e, usedAt } of shown) {
+            const at = items.findIndex((it, k) => k !== i && it.id === e.id);
+            if (at !== usedAt) note(`${where}: slot ${i + 1} mislabels where ${e.id} is used`);
           }
         }
       }

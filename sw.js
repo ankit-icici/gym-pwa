@@ -2,7 +2,7 @@
    revalidating in the background — the app opens instantly and works with no
    signal in the gym basement, and a deploy still lands on the next launch.
    Bump CACHE whenever you ship changes. */
-const CACHE = 'gym-v20';
+const CACHE = 'gym-v21';
 const SHELL = [
   './',
   './index.html',
@@ -10,6 +10,24 @@ const SHELL = [
   './css/app.css',
   './js/app.js',
   './js/workout.js',
+  './js/picker.js',
+  './js/looks.js',
+  './fonts/host-grotesk-latin.woff2',
+  './fonts/jost-latin.woff2',
+  './fonts/sofia-sans-extra-condensed-600-latin.woff2',
+  './fonts/sofia-sans-latin.woff2',
+  './img/figure/arms-0.webp',
+  './img/figure/arms-1.webp',
+  './img/figure/back-0.webp',
+  './img/figure/back-1.webp',
+  './img/figure/chest-0.webp',
+  './img/figure/chest-1.webp',
+  './img/figure/core-0.webp',
+  './img/figure/core-1.webp',
+  './img/figure/legs-0.webp',
+  './img/figure/legs-1.webp',
+  './img/figure/shoulders-0.webp',
+  './img/figure/shoulders-1.webp',
   './js/search.js',
   './js/anatomy.js',
   './js/data/back.js',

@@ -7,8 +7,8 @@
  * keeps the training rules below enforceable rather than merely described.
  * Read "How a day is built" in CLAUDE.md alongside this file.
  *
- * app.js needs only buildWorkout, slotAlternatives and dateKey; the rest is exported
- * for the test, which asserts on the pieces individually.
+ * The screens need only buildWorkout, slotOptions and dateKey; the rest is
+ * exported for the test, which asserts on the pieces individually.
  */
 
 /* The four loaded kinds. A built day should draw on all of them; bodyweight is
@@ -393,6 +393,28 @@ function slotAlternatives(mod, items, i) {
 }
 
 /**
+ * Everything that can fill one position, for the picker: the whole muscle (or,
+ * for the finisher, all the group's bodyweight work), nothing left out. The
+ * kind of movement the position was built for comes first, best fit first.
+ * An exercise already in another position is listed with `usedAt`, so a gap in
+ * the list never has to be explained.
+ */
+function slotOptions(mod, items, i) {
+  const { byId } = mod;
+  const free = slotAlternatives(mod, items, i).map((e) => ({ e, usedAt: -1 }));
+  const cur = byId[items[i].id];
+  const used = items
+    .map((it, k) => ({ e: byId[it.id], usedAt: k }))
+    .filter(({ e, usedAt }) => usedAt !== i
+      && (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === cur.target));
+  const all = [...free, ...used];
+  const LABEL = { compound: 'Compound', isolation: 'Isolation' };
+  return [cur.pattern, cur.pattern === 'compound' ? 'isolation' : 'compound']
+    .map((k) => ({ label: LABEL[k], options: all.filter(({ e }) => e.pattern === k) }))
+    .filter((g) => g.options.length);
+}
+
+/**
  * The date a day is saved under, YYYY-MM-DD, by the phone's own clock.
  * Not toISOString(): that is UTC, so in India every day built before 5:30 am
  * was saved under yesterday's date.
@@ -405,6 +427,7 @@ function dateKey(d = new Date()) {
 export {
   buildWorkout,
   slotAlternatives,
+  slotOptions,
   dateKey,
   // Exported for tools/test-builder.mjs, not used by app.js:
   regionSequence,

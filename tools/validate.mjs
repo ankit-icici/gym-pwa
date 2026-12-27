@@ -159,10 +159,10 @@ const sw = await readFile(path.join(ROOT, 'sw.js'), 'utf8');
 const shell = new Set([...sw.matchAll(/'(\.\/[^']*)'/g)].map((m) => m[1]));
 
 const shipped = [];
-for (const dir of ['', 'css', 'js', 'js/data', 'icons', 'img/demo']) {
+for (const dir of ['', 'css', 'js', 'js/data', 'icons', 'fonts', 'img/demo', 'img/figure']) {
   for (const f of await readdir(path.join(ROOT, dir || '.'), { withFileTypes: true })) {
     if (!f.isFile()) continue;
-    if (/\.(html|css|js|png|jpg|webmanifest)$/.test(f.name)) {
+    if (/\.(html|css|js|png|jpg|webp|woff2|webmanifest)$/.test(f.name)) {
       shipped.push(dir ? `./${dir}/${f.name}` : `./${f.name}`);
     }
   }
@@ -202,7 +202,7 @@ for (const file of groupFiles) {
 
 /* The app name must agree everywhere it is written. */
 const NAME = 'The Forge';
-for (const [file, needle] of [['index.html', NAME], ['manifest.webmanifest', NAME], ['js/app.js', `setBar('${NAME}')`]]) {
+for (const [file, needle] of [['index.html', NAME], ['manifest.webmanifest', NAME], ['js/app.js', `setBar('${NAME}'`]]) {
   const text = await readFile(path.join(ROOT, file), 'utf8');
   if (!text.includes(needle)) note(`${file}: does not mention "${needle}" — app name out of sync`);
 }

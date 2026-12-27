@@ -1,6 +1,10 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
-import { buildWorkout, slotAlternatives, dateKey } from './workout.js';
+import { buildWorkout, slotOptions, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
+import { openPicker, closePicker, tidy } from './picker.js';
+import { HOME, animateHome } from './looks.js';
+
+const look = () => document.documentElement.dataset.look;
 
 /* ============================================================
    Muscle-group registry.
@@ -9,12 +13,12 @@ import { searchExercises } from './search.js';
    ============================================================ */
 /* count/areas/art power the home tiles without loading the data modules. */
 const REGISTRY = [
-  { id: 'back',      name: 'Back',      ready: true, count: 45, areas: 4, art: 'lats',        load: () => import('./data/back.js') },
-  { id: 'chest',     name: 'Chest',     ready: true, count: 30, areas: 3, art: 'mid_chest',   load: () => import('./data/chest.js') },
-  { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, areas: 3, art: 'side_delts',  load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, count: 33, areas: 3, art: 'biceps',      load: () => import('./data/arms.js') },
-  { id: 'legs',      name: 'Legs',      ready: true, count: 45, areas: 4, art: 'quads',       load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, count: 34, areas: 3, art: 'upper_abs',   load: () => import('./data/core.js') },
+  { id: 'back',      name: 'Back',      ready: true, count: 45, parts: ['lats', 'rhomboids', 'erectors', 'rear_delts'], load: () => import('./data/back.js') },
+  { id: 'chest',     name: 'Chest',     ready: true, count: 30, parts: ['mid_chest', 'upper_chest', 'lower_chest'], load: () => import('./data/chest.js') },
+  { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, parts: ['front_delts', 'side_delts', 'traps'], load: () => import('./data/shoulders.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, count: 33, parts: ['biceps', 'triceps', 'forearms'], load: () => import('./data/arms.js') },
+  { id: 'legs',      name: 'Legs',      ready: true, count: 45, parts: ['quads', 'hamstrings', 'glutes', 'calves'], load: () => import('./data/legs.js') },
+  { id: 'core',      name: 'Core',      ready: true, count: 34, parts: ['lower_abs', 'upper_abs', 'obliques'], load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -32,28 +36,6 @@ const store = {
   },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* quota or private mode */ } },
 };
-
-/* ============================================================
-   Theme — auto / light / dark, remembered between visits.
-   ============================================================ */
-const THEMES = ['auto', 'light', 'dark'];
-let theme = store.get('gym.theme', 'auto');
-
-function applyTheme() {
-  const root = document.documentElement;
-  if (theme === 'auto') root.removeAttribute('data-theme');
-  else root.setAttribute('data-theme', theme);
-  const dark = theme === 'dark' || (theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0A0B0D' : '#F7F7F5');
-}
-function cycleTheme() {
-  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-  store.set('gym.theme', theme);
-  applyTheme();
-  render();
-}
-applyTheme();
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 /* ============================================================
    Icons
@@ -83,11 +65,18 @@ const svgIcon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-h
    Two photographs of a real lifter — starting position and peak — cross-faded
    on a loop. One active player at a time; released on every route change.
    ============================================================ */
+/* Load events do not bubble, so listen on the way down. */
+document.addEventListener('load', ({ target: im }) => {
+  if (im instanceof HTMLImageElement) im.classList.toggle('tall', im.naturalHeight > im.naturalWidth * 0.72);
+}, true);
+
 let player = null;
+let stopHome = () => {};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function releaseMedia() {
   if (player) { clearInterval(player.timer); player = null; }
+  stopHome(); stopHome = () => {};
 }
 
 function mountPlayer(box, e, demo) {
@@ -132,8 +121,9 @@ const demoMarkup = (demo, e, { label = true } = {}) => `
   <img class="demo-img" src="${demo(e.id, 1)}" alt="${e.name}, peak position" decoding="async">
   ${label ? '<div class="pose-label">Start</div>' : ''}`;
 
-const lengthFor = (mod) => {
-  const saved = store.get(`gym.len.${mod.group.id}`, 6);
+const lengthFor = (mod) => lenOf(mod.group.id);
+const lenOf = (gid) => {
+  const saved = store.get(`gym.len.${gid}`, 6);
   return Math.min(Math.max(saved, LENGTHS[0]), LENGTHS[LENGTHS.length - 1]);
 };
 
@@ -173,6 +163,7 @@ function parseRoute() {
   const p = h.split('/').filter(Boolean);
   if (p[0] === 'g' && p[2] === 'e') return { name: 'detail', group: p[1], exercise: p[3] };
   if (p[0] === 'g') return { name: 'group', group: p[1] };
+  if (p[0] === 's') return { name: 'search' };
   if (p[0] === 'w') return { name: 'workout', group: p[1] };
   return { name: 'home' };
 }
@@ -217,98 +208,42 @@ function goBack(parentHash) {
   else goReplace(parentHash);
 }
 
-function setBar(title, { back = null } = {}) {
+function setBar(title, { back = null, search = false } = {}) {
   barEl.innerHTML = `
     <div class="bar-in">
-      ${back
-        ? `<button class="icon-btn" data-back="${back}" aria-label="Go back">${svgIcon('back')}</button>`
-        : `<span style="width:6px"></span>`}
-      <h1 class="bar-title">${title}</h1>
-      <button class="icon-btn" data-theme-toggle aria-label="Theme: ${theme}. Tap to change.">
-        ${svgIcon(theme === 'auto' ? 'auto' : theme === 'dark' ? 'moon' : 'sun')}
-      </button>
+      ${back ? `<button class="icon-btn" data-back="${back}" aria-label="Go back">${svgIcon('back')}</button>` : ''}
+      <h1 class="bar-title ${back ? '' : 'is-mark'}">${title}</h1>
+      ${search ? `<button class="icon-btn" data-go="#/s" aria-label="Search all exercises">${svgIcon('search')}</button>` : ''}
     </div>`;
 }
 
 /* ============================================================
    Screens
    ============================================================ */
-function ringSvg(frac, size = 46) {
-  const r = size / 2 - 3.5;
-  const c = 2 * Math.PI * r;
-  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-    <circle class="trk" cx="${size / 2}" cy="${size / 2}" r="${r}"/>
-    <circle class="val" cx="${size / 2}" cy="${size / 2}" r="${r}"
-      stroke-linecap="${frac > 0 ? 'round' : 'butt'}"
-      stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}"/>
-  </svg>`;
+function screenHome() {
+  setBar('The Forge', { search: true });
+  const groups = REGISTRY.filter((g) => g.ready);
+  const saved = groups.map((g) => ({ g, w: loadWorkout(g.id) })).filter((x) => x.w)
+    .sort((a, b) => (a.w.date < b.w.date ? 1 : -1));
+  root.innerHTML = HOME[look()]({ groups, saved, icon: svgIcon, lengths: LENGTHS, lenOf })
+    + '<div id="install-slot" class="wrap"></div>';
+  renderInstallHint();
+  stopHome = animateHome(look(), root, reducedMotion.matches);
 }
 
-function screenHome() {
-  setBar('The Forge');
-  const saved = REGISTRY.filter((g) => g.ready)
-    .map((g) => ({ g, w: loadWorkout(g.id) }))
-    .filter((x) => x.w);
-
+function screenSearch() {
+  setBar('Search', { back: '#/' });
   root.innerHTML = `
-    <div class="screen wrap">
-      <header class="hero">
-        <div class="eyebrow">Train with intent</div>
-        <h1>Pick a muscle group.<br>Get your day's exercises.</h1>
-        <p>Real demonstrations for every movement, in the order you should do them, with the muscle each one hits.</p>
-      </header>
-
+    <div class="wrap">
       <div class="search" role="search">
         ${svgIcon('search')}
-        <input type="search" data-search value="${esc(query)}" placeholder="Search all exercises" aria-label="Search all exercises"
+        <input type="search" data-search value="${esc(query)}" placeholder="Exercise or muscle" aria-label="Search all exercises"
           autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
         <button class="search-clear" data-search-clear aria-label="Clear search" ${query ? '' : 'hidden'}>${svgIcon('close')}</button>
       </div>
       <div id="search-results" aria-live="polite"></div>
-
-      <div id="home-main" ${query.trim() ? 'hidden' : ''}>
-      ${saved.length ? `
-        <div class="section-head"><h2>In progress</h2></div>
-        <div class="stack">
-          ${saved.map(({ g, w }) => {
-            const done = w.items.filter((i) => i.done).length;
-            return `<button class="card" data-go="#/w/${g.id}">
-              <div class="thumb" style="display:grid;place-items:center">${ringSvg(done / w.items.length, 52)}</div>
-              <div class="card-body">
-                <div class="card-name">${g.name} Day</div>
-                <div class="card-sub">${done} of ${w.items.length} done · saved ${w.date === dateKey() ? 'today' : w.date}</div>
-              </div>
-              <span class="card-go">${svgIcon('chevron')}</span>
-            </button>`;
-          }).join('')}
-        </div>` : ''}
-
-      <div class="section-head"><h2>Muscle groups</h2><span class="count">${REGISTRY.filter(g => g.ready).length} ready</span></div>
-      <div class="tiles">
-        ${REGISTRY.map((g) => `
-          <button class="tile ${g.ready ? 'is-live' : 'is-soon'}" ${g.ready ? `data-go="#/g/${g.id}"` : 'disabled'}>
-            <div>
-              <div class="tile-name">${g.name}</div>
-              <div class="tile-sub">${g.ready ? `${g.count} exercises` : 'Coming soon'}</div>
-            </div>
-            ${g.ready ? `<span class="tag tag-muscle" style="align-self:flex-start">${g.areas} target areas</span>` : ''}
-          </button>`).join('')}
-      </div>
-
-      <div id="install-slot"></div>
-      </div>
     </div>`;
-
-  root.querySelectorAll('.tile.is-live').forEach((tile, i) => {
-    const g = REGISTRY.filter((x) => x.ready)[i];
-    if (!g?.art) return;
-    const art = document.createElement('div');
-    art.className = 'tile-art';
-    art.appendChild(createAnatomy(g.art));
-    tile.appendChild(art);
-  });
-  renderInstallHint();
-  if (query.trim()) showResults();
+  if (query.trim()) showResults(); else root.querySelector('[data-search]').focus();
 }
 
 /* ============================================================
@@ -323,40 +258,32 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>'
 
 async function showResults() {
   const box = document.getElementById('search-results');
-  const main = document.getElementById('home-main');
-  if (!box || !main) return;
+  if (!box) return;
   const q = query;
-  if (!q.trim()) { box.innerHTML = ''; main.hidden = false; return; }
+  if (!q.trim()) { box.innerHTML = ''; return; }
 
   const mods = await Promise.all(REGISTRY.filter((g) => g.ready).map((g) => loadGroup(g.id)));
   if (q !== query || !document.getElementById('search-results')) return; // typed on, or left
   const results = searchExercises(mods, q, MUSCLES);
   const demoOf = new Map(mods.map((m) => [m.group.id, m.demo]));
 
-  main.hidden = true;
   box.innerHTML = results.length ? `
-    <div class="section-head"><h2>Results</h2><span class="count">${results.length}</span></div>
-    <div class="grid">${results.map(({ group, e }) => exerciseCard(group.id, e, demoOf.get(group.id), group.name)).join('')}</div>`
+    <div class="section"><h3>Results</h3><span>${results.length}</span></div>
+    <div class="rows">${results.map(({ group, e }) => exerciseCard(group.id, e, demoOf.get(group.id), group.name)).join('')}</div>`
     : `<div class="empty"><div class="e-t">No exercise matches “${esc(q.trim())}”</div><div class="e-s">Try fewer words, or the muscle — “lats”, “quads”.</div></div>`;
 }
 
 /* Compound or isolation, in the words a gym floor uses. */
 const patternLabel = (e) => (e.pattern === 'compound' ? 'Compound' : 'Isolation');
 
-const cardTag = (e) => `
-  <span class="tag tag-muscle"><i class="tag-dot"></i>${MUSCLES[e.target]?.short ?? e.target}</span>
-  <span class="tag tag-pattern">${patternLabel(e)}</span>
-  <span class="tag">${e.equipment}</span>`;
-
 function exerciseCard(gid, e, demo, groupName = '') {
-  return `<button class="card" data-go="#/g/${gid}/e/${e.id}">
-    <span class="thumb"><img class="thumb-img" src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
-    <span class="card-body">
-      <span class="card-name">${e.name}</span>
-      <span class="card-meta">${cardTag(e)}</span>
-      <span class="card-sub">${groupName ? `${groupName} · ` : ''}${e.setsReps}</span>
+  return `<button class="row" data-go="#/g/${gid}/e/${e.id}">
+    <span class="ph row-ph"><img src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
+    <span class="row-body">
+      <span class="row-name">${e.name}</span>
+      <span class="row-sub">${groupName ? `${MUSCLES[e.target].name}, ` : ''}${groupName ? e.equipment.toLowerCase() : e.equipment}, ${patternLabel(e).toLowerCase()}</span>
+      <span class="row-sub">${e.setsReps}</span>
     </span>
-    <span class="card-go">${svgIcon('chevron')}</span>
   </button>`;
 }
 
@@ -364,55 +291,33 @@ async function screenGroup(gid) {
   const mod = await loadGroup(gid);
   if (!mod) return goReplace('#/');
   const { group, exercises, demo } = mod;
-  setBar(group.name, { back: '#/' });
+  setBar('', { back: '#/' });
 
   const filter = store.get(`gym.filter.${gid}`, 'All');
   const len = lengthFor(mod);
   const shown = exercises.filter((e) => filter === 'All' || e.equipment === filter);
 
   root.innerHTML = `
-    <div class="screen wrap">
-      <header class="hero">
-        <div class="eyebrow">${group.regions.length} target areas</div>
-        <h1>${group.name}</h1>
-        <p>${group.tagline}. ${exercises.length} exercises, grouped by the muscle each one actually trains.</p>
-      </header>
-
+    <div class="wrap">
+      <header class="lead"><h2>${group.name}</h2><p>${group.tagline}.</p></header>
       <div class="chips" role="group" aria-label="Filter by equipment">
-        ${EQUIPMENT_FILTERS.map((f) => `
-          <button class="chip" data-filter="${f}" aria-pressed="${f === filter}">${f === 'All' ? 'All equipment' : f}</button>`).join('')}
+        ${EQUIPMENT_FILTERS.map((f) => `<button class="chip" data-filter="${f}" aria-pressed="${f === filter}">${f}</button>`).join('')}
       </div>
-
-      <div id="sections">
-        ${group.regions.map((region) => {
-          const list = shown.filter((e) => e.target === region);
-          if (!list.length) return '';
-          const m = MUSCLES[region];
-          return `
-            <div class="section-head">
-              <h2 style="display:flex;align-items:center;gap:9px">
-                <span class="anat-mini" data-anat="${region}"></span>${m.name}
-              </h2>
-              <span class="count">${list.length}</span>
-            </div>
-            <div class="grid">${list.map((e) => exerciseCard(gid, e, demo)).join('')}</div>`;
-        }).join('')}
-      </div>
-
-      ${shown.length ? '' : `<div class="empty"><div class="e-t">Nothing with that equipment</div><div class="e-s">Try another filter.</div></div>`}
+      ${group.regions.map((region) => {
+        const list = shown.filter((e) => e.target === region);
+        return !list.length ? '' : `
+          <div class="section"><h3>${MUSCLES[region].name}</h3><span>${list.length}</span></div>
+          <div class="rows">${list.map((e) => exerciseCard(gid, e, demo)).join('')}</div>`;
+      }).join('')}
+      ${shown.length ? '' : '<div class="empty"><div class="e-t">Nothing with that equipment</div><div class="e-s">Try another filter.</div></div>'}
     </div>
     <div class="dock">
-      <div class="dock-in">
-        <div class="seg" role="group" aria-label="Exercises per session">
-          <span class="seg-label">Exercises</span>
-          ${LENGTHS.map((n) => `
-            <button class="seg-btn" data-len="${n}" aria-pressed="${n === len}">${n}</button>`).join('')}
-        </div>
-        <button class="btn" data-build="${gid}">${svgIcon('bolt')} Build ${group.name} Day</button>
+      <div class="seg" role="group" aria-label="Exercises per session">
+        <span class="seg-label">Exercises</span>
+        ${LENGTHS.map((n) => `<button class="seg-btn" data-len="${n}" aria-pressed="${n === len}">${n}</button>`).join('')}
       </div>
+      <button class="btn" data-build="${gid}">Build ${group.name} Day</button>
     </div>`;
-
-  hydrateAnatomy(mod);
 }
 
 async function screenDetail(gid, eid) {
@@ -420,38 +325,28 @@ async function screenDetail(gid, eid) {
   const e = mod?.byId[eid];
   if (!e) return goReplace(`#/g/${gid}`);
   const { demo } = mod;
-  setBar(e.name, { back: `#/g/${gid}` });
+  setBar('', { back: `#/g/${gid}` });
   const m = MUSCLES[e.target];
 
   root.innerHTML = `
-    <div class="screen wrap">
-      <div class="stage">
-        <div class="stage-fig photo" id="demo-box">
-          ${demoMarkup(demo, e)}
-          <button class="play-toggle" data-play aria-label="Pause">${svgIcon(reducedMotion.matches ? 'play' : 'pause')}</button>
-        </div>
-        <div class="stage-anat">
-          <span data-anat-big="${e.target}"></span>
-          <div class="anat-label">
-            <div class="n">${m.name}</div>
-            <div class="b">${m.blurb}</div>
-          </div>
-        </div>
-      </div>
-
+    <div class="ph stage" id="demo-box">
+      ${demoMarkup(demo, e)}
+      <button class="play-toggle" data-play aria-label="Pause">${svgIcon(reducedMotion.matches ? 'play' : 'pause')}</button>
+    </div>
+    <div class="wrap">
+      <header class="lead"><h2>${e.name}</h2><p>${e.setsReps.replace(' × ', ' sets of ')}${/\d$/.test(e.setsReps) ? ' reps' : ''}</p></header>
       <dl class="facts">
-        <div class="fact"><dt>Type</dt><dd>${patternLabel(e)}</dd></div>
-        <div class="fact"><dt>Equipment</dt><dd>${e.equipment}</dd></div>
-        <div class="fact"><dt>Sets &amp; reps</dt><dd>${e.setsReps}</dd></div>
-        <div class="fact"><dt>Level</dt><dd>${e.level}</dd></div>
+        <div><dt>Equipment</dt><dd>${e.equipment}</dd></div>
+        <div><dt>Type</dt><dd>${patternLabel(e)}</dd></div>
+        <div><dt>Level</dt><dd>${e.level}</dd></div>
       </dl>
-
-      ${e.secondary?.length ? `
-        <div class="section-head"><h2>Also works</h2></div>
-        <div class="card-meta">${e.secondary.map((sx) => `<span class="tag">${MUSCLES[sx]?.name ?? sx}</span>`).join('')}</div>` : ''}
-
-      <div class="section-head"><h2>Form cues</h2></div>
-      <div class="cues">${e.cues.map((c) => `<div class="cue">${svgIcon('spark')}<span>${c}</span></div>`).join('')}</div>
+      <div class="muscle">
+        <span data-anat-big="${e.target}"></span>
+        <div><h3>${m.name}</h3><p>${m.blurb}</p>
+          ${e.secondary?.length ? `<p class="also">Also works ${e.secondary.map((sx) => (MUSCLES[sx]?.name ?? sx).toLowerCase()).join(', ')}.</p>` : ''}</div>
+      </div>
+      <div class="section"><h3>Form cues</h3></div>
+      <ul class="cues">${e.cues.map((c) => `<li>${c}</li>`).join('')}</ul>
     </div>`;
 
   hydrateAnatomy(mod);
@@ -462,70 +357,48 @@ async function screenWorkout(gid) {
   const mod = await loadGroup(gid);
   if (!mod) return goReplace('#/');
   const { group, byId, demo } = mod;
-  setBar(`${group.name} Day`, { back: `#/g/${gid}` });
 
   let w = loadWorkout(gid, byId);
   if (!w) {
     const filter = store.get(`gym.filter.${gid}`, 'All');
-    w = {
-      date: dateKey(), filter,
-      items: buildWorkout(mod, filter, lengthFor(mod)),
-    };
+    w = { date: dateKey(), filter, items: buildWorkout(mod, filter, lengthFor(mod)) };
     saveWorkout(gid, w);
   }
-
-  const done = w.items.filter((i) => i.done).length;
+  setBar('', { back: `#/g/${gid}` });
+  const done = doneCount(w);
   const total = w.items.length;
-  const bonus = w.items.some((i) => i.finisher);
 
   root.innerHTML = `
-    <div class="screen wrap">
-      <div class="progress">
-        ${ringSvg(total ? done / total : 0)}
-        <div class="progress-txt">
-          <div class="t">${done === total ? 'Session complete. Well done.' : `${done} of ${total} finished`}</div>
-          <div class="s">Do them in this order, top to bottom${bonus ? ' · ends on a bodyweight finisher' : ''}${w.filter !== 'All' ? ` · ${w.filter}` : ''}</div>
-        </div>
-      </div>
-
-      <div class="stack">
+    <div class="wrap day">
+      <header class="lead"><h2>${group.name} Day</h2>
+        <p>${done === total ? 'Session complete. Well done.' : done ? `${done} of ${total} done` : `${total} exercises, in the order to do them`}${w.filter !== 'All' ? `, ${w.filter.toLowerCase()} first` : ''}</p>
+        <div class="bars" aria-hidden="true">${w.items.map((it) => `<i class="${it.done ? 'on' : ''}"></i>`).join('')}</div>
+      </header>
+      <ol class="slots">
         ${w.items.map((it, i) => {
           const e = byId[it.id];
-          // The finisher is the bonus movement on top of the chosen length, so
-          // it is numbered "+1" rather than taking the next slot number.
-          const swapLabel = it.finisher
-            ? `Swap ${e.name} for another bodyweight exercise`
-            : `Swap ${e.name} for another ${MUSCLES[e.target].short} exercise`;
-          return `<div class="slot ${it.done ? 'is-done' : ''} ${it.finisher ? 'is-bonus' : ''}">
-            <button class="slot-open" data-go="#/g/${gid}/e/${e.id}">
-              <span class="thumb"><span class="slot-num">${it.finisher ? '+1' : i + 1}</span><img class="thumb-img" src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
-              <span class="slot-body">
-                <span class="slot-name">${e.name}</span>
-                <span class="slot-meta">
-                  <span class="tag tag-muscle"><i class="tag-dot"></i>${MUSCLES[e.target].short}</span>
-                  <span class="tag tag-pattern">${patternLabel(e)}</span>
-                  <span class="slot-reps">${e.setsReps}</span>
-                </span>
-              </span>
-            </button>
-            <button class="slot-swap" data-swap="${i}" aria-label="${swapLabel}">${svgIcon('swap')}</button>
+          const n = slotOptions(mod, w.items, i).reduce((c, g) => c + g.options.length, 0);
+          return `<li class="slot ${it.done ? 'is-done' : ''}">
+            <span class="slot-num">${it.finisher ? '+1' : i + 1}</span>
+            <button class="ph slot-ph" data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${demo(e.id, 1)}" alt="" decoding="async"></button>
+            <div class="slot-body">
+              <button class="slot-name" data-go="#/g/${gid}/e/${e.id}">${tidy(e.name)}</button>
+              <span class="slot-sub">${it.finisher ? 'Bodyweight finisher' : `${MUSCLES[e.target].name}<span class="slot-kind">, ${patternLabel(e).toLowerCase()}</span>`}<br><span class="${e.setsReps.length < 20 ? 'nb' : ''}">${e.setsReps}</span></span>
+              <button class="slot-more" data-options="${i}" aria-label="See all ${n} exercises for position ${it.finisher ? 'plus one' : i + 1}">See all ${n} options</button>
+            </div>
             <button class="tick" data-tick="${i}" aria-pressed="${it.done}" aria-label="Mark ${e.name} ${it.done ? 'not done' : 'done'}">${svgIcon('check')}</button>
-          </div>`;
+          </li>`;
         }).join('')}
-      </div>
-
-      <div class="btn-row" style="margin-top:16px">
-        <button class="btn btn-ghost" data-regen="${gid}">${svgIcon('shuffle')} Rebuild</button>
-        <button class="btn btn-ghost" data-clear="${gid}">${svgIcon('trash')} Clear</button>
+      </ol>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-regen="${gid}">Rebuild</button>
+        <button class="btn btn-ghost" data-clear="${gid}">Clear</button>
       </div>
     </div>`;
 }
 
 /* Attach the anatomy maps the markup asked for. */
 function hydrateAnatomy(mod) {
-  for (const host of root.querySelectorAll('[data-anat]')) {
-    host.appendChild(createAnatomy(host.dataset.anat));
-  }
   for (const host of root.querySelectorAll('[data-anat-big]')) {
     const e = mod.byId[parseRoute().exercise];
     host.appendChild(createAnatomy(host.dataset.anatBig, e?.secondary ?? []));
@@ -548,12 +421,11 @@ function renderInstallHint() {
   if (!deferredPrompt && !iOS) return;
 
   slot.innerHTML = `
-    <div class="section-head"><h2>Add to your phone</h2></div>
-    <div class="card" style="cursor:default">
-      <span class="thumb" style="display:grid;place-items:center">${svgIcon('add', 'anat-mini')}</span>
-      <span class="card-body">
-        <span class="card-name">Install the app</span>
-        <span class="card-sub">${iOS && !deferredPrompt
+    <div class="section"><h3>Add to your phone</h3></div>
+    <div class="install" style="cursor:default">
+      <span class="row-body">
+        <span class="row-name">Install the app</span>
+        <span class="row-sub">${iOS && !deferredPrompt
           ? 'Tap Share, then “Add to Home Screen”. It then opens full screen and works offline.'
           : 'Runs full screen and works offline once installed.'}</span>
       </span>
@@ -622,9 +494,11 @@ document.addEventListener('click', async (ev) => {
   if (back) { goBack(back.dataset.back); return; }
 
   const nav = ev.target.closest('[data-go]');
-  if (nav) { go(nav.dataset.go); return; }
-
-  if (ev.target.closest('[data-theme-toggle]')) { cycleTheme(); return; }
+  if (nav) {
+    tapped = nav.classList.contains('ph') ? nav : nav.querySelector('.ph') ?? nav.closest('.slot')?.querySelector('.ph');
+    go(nav.dataset.go);
+    return;
+  }
 
   if (ev.target.closest('[data-search-clear]')) {
     query = '';
@@ -638,8 +512,9 @@ document.addEventListener('click', async (ev) => {
 
   const len = ev.target.closest('[data-len]');
   if (len) {
-    store.set(`gym.len.${parseRoute().group}`, +len.dataset.len);
-    render();
+    store.set(`gym.len.${len.dataset.lenFor ?? parseRoute().group}`, +len.dataset.len);
+    // Redrawing would lose the scroll place, so only the mark moves.
+    for (const b of len.parentElement.querySelectorAll('[data-len]')) b.setAttribute('aria-pressed', b === len);
     return;
   }
 
@@ -674,27 +549,23 @@ document.addEventListener('click', async (ev) => {
   }
 
   const tick = ev.target.closest('[data-tick]');
-  const swap = ev.target.closest('[data-swap]');
-  if (tick || swap) {
+  const more = ev.target.closest('[data-options]');
+  if (tick || more) {
     const gid = parseRoute().group;
     const mod = await loadGroup(gid);
     const w = loadWorkout(gid, mod?.byId);
     if (!mod || !w) return;
-    if (tick) {
-      const i = +tick.dataset.tick;
-      w.items[i].done = !w.items[i].done;
-    } else {
-      const i = +swap.dataset.swap;
-      // Cycle through the same muscle's exercises ranked best-first for this
-      // slot, so a swap keeps the day balanced rather than walking the file
-      // in order. Repeated taps still step through every option.
-      const ranked = slotAlternatives(mod, w.items, i);
-      const next = ranked[(ranked.findIndex((x) => x.id === w.items[i].id) + 1) % ranked.length];
-      // Keep the slot's kind: swapping the finisher leaves it the finisher.
-      w.items[i] = { id: next.id, done: false, ...(w.items[i].finisher && { finisher: true }) };
+    if (more) {
+      openPicker({
+        mod, items: w.items, at: +more.dataset.options, icon: svgIcon,
+        onPick: () => saveWorkout(gid, w),
+        onClose: () => { if (parseRoute().name === 'workout') screenWorkout(gid); },
+      });
+      return;
     }
+    const i = +tick.dataset.tick;
+    w.items[i].done = !w.items[i].done;
     saveWorkout(gid, w);
-    releaseMedia();
     await screenWorkout(gid);
     return;
   }
@@ -773,13 +644,33 @@ addEventListener('scroll', () => {
 /* ============================================================
    Boot
    ============================================================ */
+/* Screens cross-fade, and a photograph that was tapped grows into the next
+   screen. Browsers without view transitions simply switch. */
 async function render() {
+  if (!document.startViewTransition || reducedMotion.matches) return draw();
+  const from = tapped; tapped = null;
+  if (from?.isConnected) from.style.viewTransitionName = 'photo';
+  const vt = document.startViewTransition(async () => {
+    await draw();
+    const stage = from && document.getElementById('demo-box');
+    if (stage) stage.style.viewTransitionName = 'photo';
+  });
+  vt.ready.catch(() => {}); // skipped when another move starts first
+  vt.finished.catch(() => {});
+  await vt.updateCallbackDone;
+}
+let tapped = null;
+
+async function draw() {
   releaseMedia();
+  closePicker();
   asking?.settle(false); // phone back while a question is open: keep the day
   const r = parseRoute();
+  document.body.dataset.screen = r.name;
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
   else if (r.name === 'workout') await screenWorkout(r.group);
+  else if (r.name === 'search') screenSearch();
   else screenHome();
   if (r.name !== 'workout') scrollTo({ top: 0 });
 }
