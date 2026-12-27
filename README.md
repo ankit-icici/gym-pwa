@@ -92,6 +92,9 @@ js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder (pure, no DOM — see tools/test-builder.mjs)
 js/picker.js          the sheet of all options for one position
 js/focus.js           where the lifter is in each photo, for thumbnails
+js/home.js            the home screen
+js/figure.js          muscle outlines for the home icons, from
+                      react-native-body-highlighter (MIT licence, in the file)
 js/anatomy.js         front + back body maps, and the gym-name registry
 js/data/*.js          the six muscle groups (back, chest, shoulders, arms, legs, core)
 fonts/                Jost (SIL Open Font License)

@@ -357,8 +357,17 @@ candidates in December 2026, after finding the earlier design generic.
 - Dark is the default, not the phone's setting, because dark is what was
   chosen. The switch on the home screen offers dark, light and auto.
   `index.html` sets the theme before first paint; `applyTheme()` owns it after.
-- Every saved day must stay reachable: home continues the one touched last, each
-  group's row shows its progress, and the group screen opens it.
+- **The home screen is a stage** (`js/home.js`), picked by the owner from three
+  designs on December 27, 2026: one group at a time, its name standing behind
+  the lifter, six muscle icons and one big button. It plays through the groups
+  on opening and stops at the first touch, so the button never changes under a
+  thumb; it does not play at all for a day touched today, on coming back, or
+  with reduced motion. The stage is dark in both themes, like the photographs.
+  It must fit the phone without scrolling. `img/home/` comes from
+  `tools/photos/stage.py`; never crop a head or let the lifter hide the name.
+- Every saved day must stay reachable: home opens on the unfinished one touched
+  last, every other shows its progress under its icon, and the group screen
+  opens it. With a day saved, the group's own list keeps a button of its own.
 - Check every screen at 375 × 667 and 412 × 915, in both themes.
 
 ## Layout
@@ -369,6 +378,8 @@ css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
 js/picker.js          the sheet of all options for one position of a day
+js/home.js            the home screen: the stage, its icons and buttons
+js/figure.js          outlines of the muscle figure in the home icons (MIT)
 js/focus.js           where the lifter is in each photo, for the thumbnails
 js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
@@ -524,8 +535,8 @@ display names must follow the no-Latin rule.
      load: () => import('./data/legs.js') }
    ```
    `count` renders the home list without loading the data module; keep it
-   accurate when you add exercises. The group also needs a lift in `HERO`, for
-   the photograph on the home screen.
+   accurate when you add exercises. The group also needs an entry in `STAGE`
+   (`js/home.js`), an outline in `js/figure.js` and four pictures in `img/home/`.
 5. Add the data file and every new photo to `SHELL` in `sw.js`, and bump
    `CACHE`. Missing entries break offline use silently.
 6. Update the numbers the docs and code hard-code: `count` in the

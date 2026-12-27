@@ -3,6 +3,7 @@ import { buildWorkout, slotOptions, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
 import { openPicker, closePicker, tidy, kitOf } from './picker.js';
 import { focusOn } from './focus.js';
+import { mountHome } from './home.js';
 
 /* ============================================================
    Muscle-group registry.
@@ -48,7 +49,9 @@ if (!THEMES.includes(theme)) theme = 'dark';
 function applyTheme() {
   const light = theme === 'light' || (theme === 'auto' && prefersLight.matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f0f3f0' : '#0b1612');
+  // The stage on the home screen is dark in both themes, up to the very top.
+  const top = light && document.body.dataset.screen !== 'home' ? '#f0f3f0' : '#0b1612';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
 }
 applyTheme();
 prefersLight.addEventListener('change', applyTheme);
@@ -233,12 +236,6 @@ function setBar(title, { back = null, home = false } = {}) {
 /* ============================================================
    Screens
    ============================================================ */
-/* The photograph on the home screen works through one lift per group. */
-const HERO = {
-  back: 'bent-over-barbell-row', chest: 'cable-crossover', shoulders: 'seated-lateral-raise',
-  arms: 'concentration-curl', legs: 'barbell-squat', core: 'decline-crunch',
-};
-
 /** "today", or the date a day was built. */
 function dayLabel(key) {
   if (key === dateKey()) return 'today';
@@ -247,38 +244,26 @@ function dayLabel(key) {
 }
 const progress = (w) => (doneCount(w) === w.items.length ? 'Finished' : `${doneCount(w)} of ${w.items.length} done`);
 
+let onStage = -1; // the group last looked at, so coming back finds it there
+
 function screenHome() {
   setBar('The Forge', { home: true });
-  const groups = REGISTRY.filter((g) => g.ready);
-  // The unfinished day touched last is offered first. Every other saved day
-  // shows on its own row, and opens from that group's screen.
-  const saved = new Map(groups.map((g) => [g.id, loadWorkout(g.id)]));
-  const touched = (w) => w.at ?? Date.parse(w.date);
-  const live = groups.map((g) => ({ g, w: saved.get(g.id) }))
-    .filter(({ w }) => w && doneCount(w) < w.items.length)
-    .sort((x, y) => touched(y.w) - touched(x.w) || doneCount(y.w) - doneCount(x.w))[0];
-  const photo = (g, f, on) => `<img class="${on ? 'on' : ''}" src="./img/lift/${HERO[g.id]}-${f}.jpg" alt="" decoding="async">`;
-  root.innerHTML = `
-    <div class="home">
-      <div class="ph reel">${groups.map((g, i) => photo(g, 0, !i) + photo(g, 1)).join('')}</div>
-      ${live ? `<button class="resume" data-go="#/w/${live.g.id}"><span>Continue ${live.g.name} Day</span>
-          <span>${doneCount(live.w)} of ${live.w.items.length} done</span>${svgIcon('chevron')}</button>`
-        : '<h2 class="ask-day">What are you training today?</h2>'}
-      <nav class="menu">${groups.map((g, i) => `
-        <button data-go="#/g/${g.id}" class="${i ? '' : 'on'}"><span>${g.name}</span>${saved.get(g.id) ? `<small class="is-saved">${progress(saved.get(g.id))}</small>` : `<small>${g.count} exercises</small>`}</button>`).join('')}</nav>
-    </div>
-    <div id="install-slot" class="wrap"></div>`;
+  const groups = REGISTRY.filter((g) => g.ready).map((g) => {
+    const w = loadWorkout(g.id);
+    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: w && { done: doneCount(w), total: w.items.length } };
+  });
+  // The unfinished day touched last is on stage first. Every other saved day
+  // shows under its own icon, one tap away.
+  const live = groups.filter((g) => g.day && g.day.done < g.day.total).sort((x, y) => y.at - x.at || y.day.done - x.day.done)[0];
+  stopHome = mountHome(root, groups, {
+    first: onStage >= 0 ? onStage : Math.max(0, groups.indexOf(live)),
+    // It plays through the groups on opening, but stays put for a day touched
+    // today and for anyone coming back to it.
+    still: reducedMotion.matches || onStage >= 0 || (live && dateKey(new Date(live.at)) === dateKey()),
+    chevron: svgIcon('chevron'),
+    onShow: (i) => { onStage = i; },
+  });
   renderInstallHint();
-  if (reducedMotion.matches) return;
-  const imgs = root.querySelectorAll('.reel img');
-  const rows = root.querySelectorAll('.menu button');
-  let k = 0;
-  const timer = setInterval(() => {
-    k = (k + 1) % imgs.length;
-    imgs.forEach((im, i) => im.classList.toggle('on', i === k));
-    rows.forEach((row, i) => row.classList.toggle('on', i === k >> 1));
-  }, 1700);
-  stopHome = () => clearInterval(timer);
 }
 
 async function screenSearch() {
@@ -484,15 +469,9 @@ function renderInstallHint() {
   if (!deferredPrompt && !iOS) return;
 
   slot.innerHTML = `
-    <div class="section"><h3>Add to your phone</h3></div>
-    <div class="install" style="cursor:default">
-      <span class="row-body">
-        <span class="row-name">Install the app</span>
-        <span class="row-sub">${iOS && !deferredPrompt
-          ? 'Tap Share, then “Add to Home Screen”. It then opens full screen and works offline.'
-          : 'Runs full screen and works offline once installed.'}</span>
-      </span>
-      ${deferredPrompt ? `<button class="btn btn-sm" data-install>Install</button>` : `<button class="icon-btn" data-dismiss-install aria-label="Dismiss">×</button>`}
+    <div class="install">
+      <span>${iOS && !deferredPrompt ? 'Tap Share, then “Add to Home Screen”' : 'Works offline once installed'}</span>
+      ${deferredPrompt ? '<button data-install>Install</button>' : `<button class="icon-btn" data-dismiss-install aria-label="Dismiss">${svgIcon('close')}</button>`}
     </div>`;
 }
 
@@ -783,6 +762,7 @@ async function draw(top) {
   if (r.group) await loadGroup(r.group);
   if (mine !== drawing) return; // left again while the group was loading
   document.body.dataset.screen = r.name;
+  applyTheme();
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
   else if (r.name === 'workout') await screenWorkout(r.group);
