@@ -466,19 +466,31 @@ const SHELL = [
   './img/demo/wrist-roller-1.jpg',
 ];
 
+/* Photographs never change under the same name, so a copy any earlier version
+   already saved is reused: an update costs a few KB, not 19 MB. Everything else
+   is fetched past the HTTP cache (`cache: 'reload'`), because GitHub Pages
+   serves with max-age=600 and half-old, half-new modules break in odd ways. */
+async function save(cache, url) {
+  if (url.includes('/img/demo/')) {
+    if (await cache.match(url)) return;
+    const had = await caches.match(url);
+    if (had) { await cache.put(url, had); return; }
+  }
+  const res = await fetch(new Request(url, { cache: 'reload' }));
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  await cache.put(url, res);
+}
+
 self.addEventListener('install', (e) => {
-  // `cache: 'reload'` forces every precache fetch past the HTTP cache. GitHub
-  // Pages serves assets with max-age=600, so a plain addAll right after a
-  // deploy can bake stale files into a fresh cache — and half-old, half-new
-  // ES modules break in confusing ways.
-  e.waitUntil(
-    caches.open(CACHE)
-      .then((c) => Promise.all(SHELL.map((url) =>
-        fetch(new Request(url, { cache: 'reload' }))
-          .then((res) => (res.ok ? c.put(url, res) : null))
-          .catch(() => null))))
-      .then(() => self.skipWaiting()),
-  );
+  // All or nothing. If the signal drops, this version does not take over: the
+  // one before it stays whole, and the next visit carries on where this stopped.
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const results = await Promise.allSettled(SHELL.map((url) => save(cache, url)));
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -489,40 +501,14 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+/* A version is used whole or not at all: whatever this one saved answers, with
+   or without signal, and nothing newer is mixed in. New versions arrive only
+   through install above, which is why CACHE must be bumped on every deploy. */
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-
-  // Navigations: try the network first so a fresh deploy is picked up, and
-  // fall back to the cached shell when there is no signal.
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html')),
-    );
-    return;
-  }
-
-  // Everything else: stale-while-revalidate. The cached copy answers straight
-  // away (fast, and works offline) while a fresh copy is fetched for next time.
-  // Plain cache-first would pin the app to whatever shipped first.
+  const wanted = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith(
-    caches.match(req).then((hit) => {
-      const net = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || net;
-    }),
+    caches.open(CACHE).then((c) => c.match(wanted)).then((hit) => hit || fetch(req)),
   );
 });

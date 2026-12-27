@@ -6,7 +6,7 @@
   --font: "Jost", system-ui, sans-serif; --strong: 500;
   color-scheme: dark;
   --bg: #0b1612; --raise: #14231d; --line: #263a32; --text: #eef3ec; --text-2: #a6b8ae;
-  --mark: #dcc48c; --btn: #eef3ec; --btn-text: #0b1612;
+  --body: #2b3531; --mark: #dcc48c; --btn: #eef3ec; --btn-text: #0b1612;
   /* Photographs are black and white: they come from several gyms with loud
      walls, and this is what makes 440 of them read as one shoot. */
   --grade: grayscale(1) contrast(1.08);
@@ -14,15 +14,14 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f0f3f0; --raise: #ffffff; --line: #ccd6d0; --text: #0f1f19; --text-2: #4f6158;
-  --mark: #1b5e47; --btn: #123a2c; --btn-text: #f0f5f1;
+  --body: #d1d5d2; --mark: #1b5e47; --btn: #123a2c; --btn-text: #f0f5f1;
 }
 
 /* ---------- base ---------- */
 * { box-sizing: border-box; }
-html, body { height: 100%; }
 html { -webkit-text-size-adjust: 100%; background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.45 var(--font);
-  -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; display: flex; flex-direction: column; min-height: 100dvh; }
+  -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; font-weight: inherit; }
 ol, ul { list-style: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -55,7 +54,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 
 /* ---------- shared pieces ---------- */
 .lead { padding: 4px 0 18px; }
-.lead h2 { font: 300 40px/1.02 var(--font); letter-spacing: -.015em; text-wrap: balance; }
+.lead h1 { font: 300 40px/1.02 var(--font); letter-spacing: -.015em; text-wrap: balance; }
 .lead p { margin-top: 8px; color: var(--text-2); font-size: 17px; }
 .btn { display: flex; align-items: center; justify-content: center; min-height: 54px; width: 100%; padding: 0 16px; text-align: center;
   background: var(--btn); color: var(--btn-text); font-size: 17px; font-weight: var(--strong); border-radius: var(--r); }
@@ -88,7 +87,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .search-clear svg { width: 20px; height: 20px; }
 .empty { padding: 48px 0; } .empty .e-t { font-size: 20px; } .empty .e-s { color: var(--text-2); }
 .resume { display: grid; grid-template-columns: 1fr auto 20px; align-items: center; gap: 8px; min-height: 56px; padding: 0 var(--pad); width: 100%; font-weight: var(--strong); background: var(--raise); }
-.resume span + span { color: var(--mark); font-weight: 400; } .resume svg { width: 18px; }
+.resume span + span, .menu .is-saved { color: var(--mark); font-weight: 400; } .resume small { display: block; font-weight: 400; }
+.lead + .resume { margin-bottom: 8px; padding: 8px 14px; border-radius: var(--r); } .resume svg { width: 18px; }
 
 /* ---------- exercise ---------- */
 .stage { width: 100%; max-width: var(--maxw); margin: 0 auto; }
@@ -97,14 +97,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .pose-label { position: absolute; left: var(--pad); bottom: 14px; color: #fff; font-size: 16px; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
 .play-toggle { position: absolute; right: 8px; bottom: 4px; width: 44px; height: 44px; display: grid; place-items: center; color: #fff; }
 .play-toggle svg { width: 20px; fill: currentColor; stroke: none; filter: drop-shadow(0 1px 4px rgba(0,0,0,.7)); }
-[data-screen="detail"] .lead { padding-top: 20px; } .lead h2 + p { text-wrap: pretty; }
+[data-screen="detail"] .lead { padding-top: 20px; } .lead h1 + p { text-wrap: pretty; }
 .facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; padding: 14px 0; border-block: 1px solid var(--line); }
 .facts dt { font-size: 14px; color: var(--text-2); } .facts dd { font-weight: 400; font-size: 17px; }
 .muscle { display: grid; grid-template-columns: 104px 1fr; gap: 24px; align-items: center; margin-top: 24px; }
 .muscle h3 { font-size: 21px; font-weight: var(--strong); color: var(--mark); } .muscle p { color: var(--text-2); margin-top: 4px; }
 .anatomy { display: block; width: 100%; }
 .anatomy path, .anatomy circle { stroke: none; }
-.an-body { fill: color-mix(in srgb, var(--text) 14%, var(--bg)); } .an-muscle { fill: var(--text); opacity: .1; }
+.an-body { fill: var(--body); } .an-muscle { fill: var(--text); opacity: .1; }
 .an-muscle.is-secondary { fill: var(--mark); opacity: .35; } .an-muscle.is-primary { fill: var(--mark); opacity: 1; }
 .cues li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; } .cues li:last-child { border: 0; }
 
@@ -121,8 +121,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .slot-more { white-space: nowrap; color: var(--mark); font-weight: var(--strong); font-size: 16px; min-height: 40px; }
 .tick { margin-right: -8px; width: 44px; height: 44px; display: grid; place-items: center; }
 .tick svg { width: 32px; height: 32px; padding: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-2); color: transparent; stroke-width: 2.4; }
-.tick[aria-pressed="true"] svg { background: var(--mark); box-shadow: none; color: var(--bg); animation: pop .4s var(--ease); }
-.tick[aria-pressed="true"] path { stroke-dasharray: 24; animation: draw .45s var(--ease) both; }
+.tick[aria-pressed="true"] svg { background: var(--mark); box-shadow: none; color: var(--bg); }
+.tick.just svg { animation: pop .4s var(--ease); } .tick.just path { stroke-dasharray: 24; animation: draw .45s var(--ease) both; }
 @keyframes pop { from { transform: scale(.7); } } @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 @media (max-width: 400px) { .slot { grid-template-columns: 30px 94px 1fr 36px; gap: 8px; } .slot-sub { font-size: 14px; } }
 .slot.is-done .ph { opacity: .4; } .slot.is-done .slot-name { color: var(--text-2); }
@@ -140,7 +140,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 
 /* ---------- all options for one position ---------- */
 dialog { color: var(--text); border: 0; }
-.sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: var(--maxw); height: calc(100dvh - env(safe-area-inset-top) - 6px); max-height: none; margin: 0 auto; padding: 0; background: var(--bg); overflow: hidden; }
+.sheet { position: fixed; inset: auto 0 0; width: 100%; max-width: var(--maxw); z-index: 10; height: calc(100vh - 6px); height: calc(100dvh - env(safe-area-inset-top) - 6px); max-height: none; margin: 0 auto; padding: 0; background: var(--bg); overflow: hidden; }
 .sheet[open] { display: flex; flex-direction: column; animation: up .5s var(--ease); }
 .sheet::backdrop, .ask::backdrop { background: rgba(0, 0, 0, .6); }
 @keyframes up { from { transform: translateY(40%); opacity: 0; } }
@@ -181,7 +181,6 @@ dialog { color: var(--text); border: 0; }
 .ask h2 { font-size: 22px; line-height: 1.2; font-weight: var(--strong); } .ask p { margin-top: 8px; color: var(--text-2); } .ask .btn { padding: 0 8px; }
 
 /* ---------- moving between screens ---------- */
-::view-transition-old(root) { animation: fade-out .16s ease both; } ::view-transition-new(root) { animation: fade-in .34s var(--ease) both; }
-@keyframes fade-out { to { opacity: 0; } } @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } }
-::view-transition-group(photo) { animation-duration: .5s; animation-timing-function: var(--ease); }
+:root { view-transition-name: none; } ::view-transition { pointer-events: none; }
+::view-transition-group(photo) { animation-duration: .4s; animation-timing-function: var(--ease); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; } }

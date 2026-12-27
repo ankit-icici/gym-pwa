@@ -63,7 +63,7 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
   const self = { close: () => {
     if (open !== self) return;
     open = null;
-    dlg.close();
+    dlg.close?.();
     dlg.remove();
     onClose();
   } };
@@ -71,9 +71,16 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
 
   dlg.addEventListener('click', (ev) => {
     ev.stopPropagation();
+    // The second half of a double tap must not choose an exercise.
+    if (performance.now() - openedAt < 350) return;
     if (ev.target === dlg || ev.target.closest('[data-shut]')) { close(); return; }
     const pos = ev.target.closest('[data-pos]');
-    if (pos) { at = +pos.dataset.pos; draw(); return; }
+    if (pos) {
+      at = +pos.dataset.pos;
+      draw();
+      dlg.querySelector(`[data-pos="${at}"]`).focus({ preventScroll: true });
+      return;
+    }
     const opt = ev.target.closest('[data-opt]');
     if (!opt || items[at].id === opt.dataset.opt) return;
     // A different exercise has not been done yet, so its tick starts empty.
@@ -89,5 +96,6 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
   dlg.addEventListener('close', close);
   open = self;
   draw();
-  dlg.showModal();
+  const openedAt = performance.now();
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); // iPhones before iOS 15.4
 }

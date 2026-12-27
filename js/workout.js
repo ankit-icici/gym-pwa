@@ -395,7 +395,7 @@ function slotAlternatives(mod, items, i) {
 /**
  * Everything that can fill one position, for the picker: the whole muscle (or,
  * for the finisher, all the group's bodyweight work), nothing left out. The
- * kind of movement the position was built for comes first, best fit first.
+ * kind of movement now in the position comes first, best fit first.
  * An exercise already in another position is listed with `usedAt`, so a gap in
  * the list never has to be explained.
  */

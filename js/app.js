@@ -137,7 +137,8 @@ const lenOf = (gid) => {
 };
 
 const workoutKey = (gid) => `gym.workout.${gid}`;
-const saveWorkout = (gid, w) => store.set(workoutKey(gid), w);
+/** `at` is when the day was last touched, so home can offer the latest one. */
+const saveWorkout = (gid, w) => store.set(workoutKey(gid), { ...w, at: Date.now() });
 
 /** Saved workouts can reference exercises that no longer exist after an
     update; silently drop those instead of crashing on them. */
@@ -194,6 +195,12 @@ function parseRoute() {
  */
 const depth = () => history.state?.depth ?? 0;
 
+/* Where each screen in the stack was scrolled to, by depth. The browser's own
+   restoring is switched off: screens are redrawn after it would have run. */
+history.scrollRestoration = 'manual';
+const places = [];
+let shownDepth = 0;
+
 function go(hash) {
   if (hash === location.hash) return;
   history.pushState({ depth: depth() + 1 }, '', hash);
@@ -221,7 +228,7 @@ function setBar(title, { back = null, home = false } = {}) {
   barEl.innerHTML = `
     <div class="bar-in">
       ${back ? `<button class="icon-btn" data-back="${back}" aria-label="Go back">${svgIcon('back')}</button>` : ''}
-      <h1 class="bar-title ${back ? '' : 'is-mark'}">${title}</h1>
+      ${title ? `<h1 class="bar-title ${back ? '' : 'is-mark'}">${title}</h1>` : ''}
       ${home ? `<button class="icon-btn" data-theme-toggle aria-label="Theme: ${theme}. Tap to change.">${svgIcon(THEME_ICON[theme])}</button>
         <button class="icon-btn" data-go="#/s" aria-label="Search all exercises">${svgIcon('search')}</button>` : ''}
     </div>`;
@@ -236,13 +243,24 @@ const HERO = {
   arms: 'concentration-curl', legs: 'barbell-squat', core: 'decline-crunch',
 };
 
+/** "today", or the date a day was built. */
+function dayLabel(key) {
+  if (key === dateKey()) return 'today';
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(y !== new Date().getFullYear() && { year: 'numeric' }) });
+}
+const progress = (w) => (doneCount(w) === w.items.length ? 'Finished' : `${doneCount(w)} of ${w.items.length} done`);
+
 function screenHome() {
   setBar('The Forge', { home: true });
   const groups = REGISTRY.filter((g) => g.ready);
-  // The most recent day still in progress, if there is one.
-  const live = groups.map((g) => ({ g, w: loadWorkout(g.id) }))
+  // The unfinished day touched last is offered first. Every other saved day
+  // shows on its own row, and opens from that group's screen.
+  const saved = new Map(groups.map((g) => [g.id, loadWorkout(g.id)]));
+  const touched = (w) => w.at ?? Date.parse(w.date);
+  const live = groups.map((g) => ({ g, w: saved.get(g.id) }))
     .filter(({ w }) => w && doneCount(w) < w.items.length)
-    .sort((x, y) => (x.w.date < y.w.date ? 1 : -1))[0];
+    .sort((x, y) => touched(y.w) - touched(x.w) || doneCount(y.w) - doneCount(x.w))[0];
   const photo = (g, f, on) => `<img class="${on ? 'on' : ''}" src="./img/demo/${HERO[g.id]}-${f}.jpg" alt="" decoding="async">`;
   root.innerHTML = `
     <div class="home">
@@ -251,7 +269,7 @@ function screenHome() {
           <span>${doneCount(live.w)} of ${live.w.items.length} done</span>${svgIcon('chevron')}</button>`
         : '<h2 class="ask-day">What are you training today?</h2>'}
       <nav class="menu">${groups.map((g, i) => `
-        <button data-go="#/g/${g.id}" class="${i ? '' : 'on'}"><span>${g.name}</span><small>${g.count} exercises</small></button>`).join('')}</nav>
+        <button data-go="#/g/${g.id}" class="${i ? '' : 'on'}"><span>${g.name}</span>${saved.get(g.id) ? `<small class="is-saved">${progress(saved.get(g.id))}</small>` : `<small>${g.count} exercises</small>`}</button>`).join('')}</nav>
     </div>
     <div id="install-slot" class="wrap"></div>`;
   renderInstallHint();
@@ -267,7 +285,7 @@ function screenHome() {
   stopHome = () => clearInterval(timer);
 }
 
-function screenSearch() {
+async function screenSearch() {
   setBar('Search', { back: '#/' });
   root.innerHTML = `
     <div class="wrap">
@@ -279,11 +297,12 @@ function screenSearch() {
       </div>
       <div id="search-results" aria-live="polite"></div>
     </div>`;
-  if (query.trim()) showResults(); else root.querySelector('[data-search]').focus();
+  if (query.trim()) return showResults();
+  root.querySelector('[data-search]').focus();
 }
 
 /* ============================================================
-   Search — across every group, from the home screen.
+   Search — across every group.
    Typing re-renders the results in place and never touches history, like
    every other in-page control. The query outlives the screen, so opening a
    result and coming back finds the list where it was left.
@@ -331,11 +350,14 @@ async function screenGroup(gid) {
 
   const filter = store.get(`gym.filter.${gid}`, 'All');
   const len = lengthFor(mod);
+  const w = loadWorkout(gid, mod.byId);
   const shown = exercises.filter((e) => filter === 'All' || e.equipment === filter);
 
   root.innerHTML = `
     <div class="wrap">
-      <header class="lead"><h2>${group.name}</h2><p>${group.tagline}.</p></header>
+      <header class="lead"><h1>${group.name}</h1><p>${group.tagline}.</p></header>
+      ${w ? `<button class="resume" data-go="#/w/${gid}"><span>Your ${group.name} Day<small>Saved ${dayLabel(w.date)}</small></span>
+        <span>${progress(w)}</span>${svgIcon('chevron')}</button>` : ''}
       <div class="chips" role="group" aria-label="Filter by equipment">
         ${EQUIPMENT_FILTERS.map((f) => `<button class="chip" data-filter="${f}" aria-pressed="${f === filter}">${f}</button>`).join('')}
       </div>
@@ -370,7 +392,7 @@ async function screenDetail(gid, eid) {
       <button class="play-toggle" data-play aria-label="Pause">${svgIcon(reducedMotion.matches ? 'play' : 'pause')}</button>
     </div>
     <div class="wrap">
-      <header class="lead"><h2>${e.name}</h2><p>${e.setsReps.replace(' × ', ' sets of ')}${/\d$/.test(e.setsReps) ? ' reps' : ''}</p></header>
+      <header class="lead"><h1>${e.name}</h1><p>${e.setsReps.replace(' × ', ' sets of ')}${/\d$/.test(e.setsReps) ? ' reps' : ''}</p></header>
       <dl class="facts">
         <div><dt>Equipment</dt><dd>${e.equipment}</dd></div>
         <div><dt>Type</dt><dd>${patternLabel(e)}</dd></div>
@@ -389,6 +411,13 @@ async function screenDetail(gid, eid) {
   mountPlayer(document.getElementById('demo-box'), e, demo);
 }
 
+function dayLine(w) {
+  const done = doneCount(w);
+  const total = w.items.length;
+  const line = done === total ? 'Session complete. Well done.' : done ? `${done} of ${total} done` : `${total} exercises, in the order to do them`;
+  return w.filter !== 'All' ? `${line}, ${w.filter.toLowerCase()} first` : line;
+}
+
 async function screenWorkout(gid) {
   const mod = await loadGroup(gid);
   if (!mod) return goReplace('#/');
@@ -401,13 +430,11 @@ async function screenWorkout(gid) {
     saveWorkout(gid, w);
   }
   setBar('', { back: `#/g/${gid}` });
-  const done = doneCount(w);
-  const total = w.items.length;
 
   root.innerHTML = `
     <div class="wrap day">
-      <header class="lead"><h2>${group.name} Day</h2>
-        <p>${done === total ? 'Session complete. Well done.' : done ? `${done} of ${total} done` : `${total} exercises, in the order to do them`}${w.filter !== 'All' ? `, ${w.filter.toLowerCase()} first` : ''}</p>
+      <header class="lead"><h1>${group.name} Day</h1>
+        <p data-day-line>${dayLine(w)}</p>
         <div class="bars" aria-hidden="true">${w.items.map((it) => `<i class="${it.done ? 'on' : ''}"></i>`).join('')}</div>
       </header>
       <ol class="slots">
@@ -581,9 +608,11 @@ document.addEventListener('click', async (ev) => {
     // asking about: building the next day is what comes after it.
     const cur = loadWorkout(gid, mod.byId);
     const ticked = doneCount(cur);
-    if (ticked && ticked < cur.items.length && !await askFirst({
+    if ((ticked || cur?.picked) && ticked < cur.items.length && !await askFirst({
       title: `Start a new ${mod.group.name} Day?`,
-      text: `You have ticked ${ticked} of ${cur.items.length} in your current day. A new day replaces it, and your ticks are lost.`,
+      text: ticked
+        ? `You have ticked ${ticked} of ${cur.items.length} in your current day. A new day replaces it, and your ticks are lost.`
+        : 'You chose exercises yourself in your current day. A new day replaces them.',
       yes: 'Start new',
     })) return;
     saveWorkout(gid, {
@@ -604,15 +633,26 @@ document.addEventListener('click', async (ev) => {
     if (more) {
       openPicker({
         mod, items: w.items, at: +more.dataset.options, icon: svgIcon,
-        onPick: () => saveWorkout(gid, w),
-        onClose: () => { if (parseRoute().name === 'workout') screenWorkout(gid); },
+        // `picked` marks a day the user shaped, which is asked about before it goes.
+        onPick: () => { w.picked = true; saveWorkout(gid, w); },
+        onClose: async () => {
+          if (parseRoute().name !== 'workout') return;
+          await screenWorkout(gid);
+          root.querySelector(`[data-options="${more.dataset.options}"]`)?.focus({ preventScroll: true });
+        },
       });
       return;
     }
     const i = +tick.dataset.tick;
-    w.items[i].done = !w.items[i].done;
+    const on = w.items[i].done = !w.items[i].done;
     saveWorkout(gid, w);
-    await screenWorkout(gid);
+    // Changed in place: a redraw would replay every other tick's animation.
+    tick.setAttribute('aria-pressed', on);
+    tick.setAttribute('aria-label', `Mark ${mod.byId[w.items[i].id].name} ${on ? 'not done' : 'done'}`);
+    tick.classList.toggle('just', on);
+    tick.closest('.slot').classList.toggle('is-done', on);
+    root.querySelectorAll('.bars i')[i].classList.toggle('on', on);
+    root.querySelector('[data-day-line]').textContent = dayLine(w);
     return;
   }
 
@@ -622,11 +662,13 @@ document.addEventListener('click', async (ev) => {
     const mod = await loadGroup(gid);
     const cur = loadWorkout(gid, mod.byId);
     const filter = cur?.filter ?? 'All';
-    // With nothing ticked no progress is lost, so Rebuild stays one tap.
+    // With nothing ticked or chosen nothing is lost, so Rebuild stays one tap.
     const ticked = doneCount(cur);
-    if (ticked && !await askFirst({
+    if ((ticked || cur?.picked) && !await askFirst({
       title: `Rebuild your ${mod.group.name} Day?`,
-      text: `You have ticked ${ticked} of ${cur.items.length}. New exercises replace this day, and your ticks are lost.`,
+      text: ticked
+        ? `You have ticked ${ticked} of ${cur.items.length}. New exercises replace this day, and your ticks are lost.`
+        : 'You chose exercises yourself in this day. New ones replace them.',
       yes: 'Rebuild',
     })) return;
     saveWorkout(gid, {
@@ -635,6 +677,7 @@ document.addEventListener('click', async (ev) => {
     });
     releaseMedia();
     await screenWorkout(gid);
+    scrollTo({ top: 0 });
     return;
   }
 
@@ -690,42 +733,61 @@ addEventListener('scroll', () => {
 /* ============================================================
    Boot
    ============================================================ */
-/* Screens cross-fade, and a photograph that was tapped grows into the next
-   screen. Browsers without view transitions simply switch. */
-async function render() {
-  if (!document.startViewTransition || reducedMotion.matches) return draw();
+/* Each screen fades in, and a photograph that was tapped grows into the
+   exercise screen. Only the photograph uses a view transition: the browser
+   ignores taps on whatever one is moving, so a whole screen must never be in
+   it. Browsers without view transitions simply open the screen. */
+async function render({ back = false, instant = false } = {}) {
+  places[shownDepth] = scrollY; // still the screen being left
+  shownDepth = depth();
+  const top = back ? places[shownDepth] ?? 0 : 0;
   const from = tapped; tapped = null;
-  if (from?.isConnected) from.style.viewTransitionName = 'photo';
+  const grow = from?.isConnected && parseRoute().name === 'detail' && document.startViewTransition && !reducedMotion.matches;
+  if (!grow) {
+    await draw(top);
+    if (!instant && !reducedMotion.matches) {
+      root.animate?.([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    }
+    return;
+  }
+  from.style.viewTransitionName = 'photo';
   const vt = document.startViewTransition(async () => {
-    await draw();
-    const stage = from && document.getElementById('demo-box');
+    from.style.viewTransitionName = '';
+    await draw(top);
+    const stage = document.getElementById('demo-box');
     if (stage) stage.style.viewTransitionName = 'photo';
   });
   vt.ready.catch(() => {}); // skipped when another move starts first
-  vt.finished.catch(() => {});
+  vt.finished.catch(() => {}).then(() => document.getElementById('demo-box')?.style.removeProperty('view-transition-name'));
   await vt.updateCallbackDone;
 }
 let tapped = null;
+let drawing = 0;
 
-async function draw() {
+async function draw(top) {
+  const mine = ++drawing;
   releaseMedia();
   closePicker();
   asking?.settle(false); // phone back while a question is open: keep the day
   const r = parseRoute();
+  if (r.group) await loadGroup(r.group);
+  if (mine !== drawing) return; // left again while the group was loading
   document.body.dataset.screen = r.name;
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
   else if (r.name === 'workout') await screenWorkout(r.group);
-  else if (r.name === 'search') screenSearch();
+  else if (r.name === 'search') await screenSearch();
   else screenHome();
-  if (r.name !== 'workout') scrollTo({ top: 0 });
+  if (mine === drawing) scrollTo({ top });
 }
 
 // pushState does not fire hashchange, so popstate is the single source of
 // truth for back/forward. Seed the first entry with a depth so a fresh load
 // (or a deep link) knows it has nothing to go back to.
-addEventListener('popstate', render);
+// A swipe back on a phone already animates, so ours stays out of its way.
+addEventListener('popstate', (ev) => render({ back: true, instant: ev.hasUAVisualTransition }));
 if (!history.state) history.replaceState({ depth: 0 }, '', location.hash || '#/');
+shownDepth = depth();
 render();
 
 if ('serviceWorker' in navigator) {

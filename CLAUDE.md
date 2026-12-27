@@ -24,7 +24,14 @@ cross-checks SHELL against what is actually on disk.
 
 GitHub Pages serves with `max-age=600`, so a just-pushed change can take up to
 10 minutes to reach a browser that has visited before. The service worker
-precaches with `cache: 'reload'`, so a `CACHE` bump always pulls fresh files.
+precaches with `cache: 'reload'`, so a `CACHE` bump always pulls fresh files —
+except photographs, which are copied from the previous version's cache so an
+update does not cost a phone 19 MB. **Replacing a photograph means giving it a
+new file name.** Installing is all or nothing: if any file fails, the old
+version stays in charge and the next visit carries on.
+Once installed, a version answers only from its own cache and never mixes in
+newer files, so **without a `CACHE` bump a deploy never reaches phones that
+already have the app**. A new version shows on the second opening after a deploy.
 
 The app is named **The Forge** (user-chosen). The name lives in index.html
 (title + apple-mobile-web-app-title), manifest.webmanifest (name/short_name)
@@ -43,6 +50,10 @@ on every back tap and a phone swipe-back bounced the user forward again.
   deep link opened cold goes to its parent screen rather than exiting the app.
 - Redirects for unknown routes use `goReplace()`, so back never lands on a
   dead URL.
+- `places` in `js/app.js` remembers where each screen was scrolled to: back
+  returns there, forward starts at the top. The browser's own restoring is off.
+- Only a tapped photograph uses a view transition. The browser ignores taps on
+  anything inside one, so putting whole screens in it swallowed quick taps.
 - In-page controls must never push history. Filters and the session-length
   selector re-render via `render()` or in place; ticking, choosing an option
   and rebuilding call `screenWorkout()` directly. The options sheet is a
@@ -145,13 +156,14 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
   length selector does not count it.
 - **Ask before a day is lost** (asked for on December 27, 2026, for Clear and
   Rebuild). `askFirst()` in `js/app.js`. The exact triggers are Claude's
-  choice: Clear always asks; Rebuild asks once anything is ticked; Build, on
-  the group screen, asks when the day it would replace is part-finished.
+  choice: Clear always asks; Rebuild asks once anything is ticked or an
+  exercise was chosen by hand (`picked` on the saved day); Build, on the group
+  screen, asks the same of an unfinished day it would replace.
 - **A day is saved under the phone's own date**, via `dateKey()` in
   `js/workout.js`. Never `toISOString()`: it is UTC, so days built in India
   before 5:30 am got yesterday's date. `test-builder.mjs` checks this.
-- **Compound or isolation is shown in the UI** — a tag on the exercise cards
-  and workout slots, and a Type row on the exercise screen.
+- **Compound or isolation is shown in the UI** — in the line under the name on
+  exercise rows and day positions, and a Type row on the exercise screen.
 
 ## How a day is built
 
@@ -251,7 +263,8 @@ see all the options for a position together. So:
   finisher lists the group's bodyweight work. An exercise already used
   elsewhere in the day is shown dimmed with its number, not hidden.
 - `slotAlternatives` still does the ranking, against the rest of the day, and
-  the kind of movement the position was built for is listed first.
+  the kind of movement now in the position is listed first.
+- Taps in the first 350 ms are ignored, so a double tap cannot choose.
 - `tools/test-builder.mjs` asserts the list is complete for every position.
 
 Saved workouts are left alone — an in-progress day built by an older version
@@ -278,6 +291,8 @@ candidates in December 2026, after finding the earlier design generic.
 - Dark is the default, not the phone's setting, because dark is what was
   chosen. The switch on the home screen offers dark, light and auto.
   `index.html` sets the theme before first paint; `applyTheme()` owns it after.
+- Every saved day must stay reachable: home continues the one touched last, each
+  group's row shows its progress, and the group screen opens it.
 - Check every screen at 375 × 667 and 412 × 915, in both themes.
 
 ## Layout
@@ -288,7 +303,7 @@ css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
 js/picker.js          the sheet of all options for one position of a day
-js/search.js          cross-group exercise search (home screen) — pure, no DOM
+js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
 js/data/<group>.js    six groups, 220 exercises, 10+ per region:
                         back 45 (lats, upper back, lower back, rear delts)
