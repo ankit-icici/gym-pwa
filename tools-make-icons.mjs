@@ -39,8 +39,8 @@ const rrect = (x, y, cx, cy, hw, hh, r) => {
   return Math.hypot(ax, ay) + Math.min(Math.max(dx, dy), 0) - r;
 };
 
-const BG = [0x0E, 0x10, 0x15];
-const FG = [0xFF, 0x7A, 0x45];
+const BG = [0x0B, 0x16, 0x12];
+const FG = [0xDC, 0xC4, 0x8C];
 
 function render(size, { maskable = false } = {}) {
   const SS = 4, W = size * SS;

@@ -49,8 +49,10 @@ muscle it primarily trains:
   chin-ups to close a back day — an extra "+1" on top of the length you chose,
   not one of the exercises counted against it.
 - **Compound or isolation, labelled.** Every exercise says which it is, so the
-  shape of the day is visible rather than implied. Tick them off, swap any slot
-  for another movement that fits it, or rebuild for a genuinely different day.
+  shape of the day is visible rather than implied. Tick them off, or rebuild
+  for a genuinely different day.
+- **See every option for a position.** Each place in the day opens a sheet with
+  all the exercises that can go there, photographs included. Tap one to use it.
 - **Works offline, installs to the home screen, light and dark themes.**
 
 ## Running it locally
@@ -87,8 +89,10 @@ sw.js                 service worker (offline shell, photos included)
 css/app.css           design tokens + all styling
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder (pure, no DOM — see tools/test-builder.mjs)
+js/picker.js          the sheet of all options for one position
 js/anatomy.js         front + back body maps, and the gym-name registry
 js/data/*.js          the six muscle groups (back, chest, shoulders, arms, legs, core)
+fonts/                Jost (SIL Open Font License)
 img/demo/             440 demonstration photos (public domain, free-exercise-db)
 icons/                app icons (PNG, generated)
 tools/validate.mjs    checks the data against the curation rules

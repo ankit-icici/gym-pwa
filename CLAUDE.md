@@ -44,8 +44,10 @@ on every back tap and a phone swipe-back bounced the user forward again.
 - Redirects for unknown routes use `goReplace()`, so back never lands on a
   dead URL.
 - In-page controls must never push history. Filters and the session-length
-  selector re-render via `render()`; ticking, swapping and rebuilding call
-  `screenWorkout()` directly. Clearing a day is the one exception that touches
+  selector re-render via `render()` or in place; ticking, choosing an option
+  and rebuilding call `screenWorkout()` directly. The options sheet is a
+  `<dialog>`, not a route, and `draw()` closes it when the screen changes, so
+  the phone's back button never leaves it hanging. Clearing a day is the one exception that touches
   history at all — it calls `goReplace()`, because the workout it was showing
   no longer exists.
 
@@ -240,11 +242,17 @@ flagged `finisher: true`, rendered as "+1" rather than numbered into the
 sequence. `finisherScore` prefers a compound, on one of the group's lead
 muscles, prescribed by effort rather than by a rep count.
 
-The swap button uses the same scorers (`slotAlternatives`), ranking the
-alternatives against the rest of the day and cycling through them, so a swap
-keeps the day balanced and keeps the slot's kind: swapping the opening squat
-offers another compound, not a leg extension, and swapping the finisher offers
-another bodyweight movement rather than another quad exercise.
+Every position in a day has "See all N options", which opens one sheet with
+everything that can go there (`js/picker.js`, fed by `slotOptions`). It
+replaced a swap button that offered one exercise per tap: the owner asked to
+see all the options for a position together. So:
+
+- Nothing is left out. A numbered position lists the whole muscle; the
+  finisher lists the group's bodyweight work. An exercise already used
+  elsewhere in the day is shown dimmed with its number, not hidden.
+- `slotAlternatives` still does the ranking, against the rest of the day, and
+  the kind of movement the position was built for is listed first.
+- `tools/test-builder.mjs` asserts the list is complete for every position.
 
 Saved workouts are left alone — an in-progress day built by an older version
 keeps its shape until the user hits Rebuild or Clear, rather than being
@@ -255,6 +263,23 @@ with no compound at all (biceps, calves, abs) never asks for one; a muscle with
 no isolation at all (every rhomboid movement is a row) lets the remaining terms
 pick the most *different* row instead.
 
+## The look
+
+Dark green, one light typeface (Jost, self-hosted), hairlines instead of cards,
+gold only for what is active. The owner chose this ("Evergreen") from three
+candidates in December 2026, after finding the earlier design generic.
+
+- **Photographs are black and white, set in one place** (`--grade` in
+  `css/app.css`). They come from several gyms with loud red walls. A green tint
+  over them was tried and the owner disliked it; do not tint them again.
+- Upright photographs (13 exercises) get the class `tall` on load and are shown
+  whole. Filling the frame cut off the lifters' heads.
+- No capitalised labels above headings, no pills, no bordered cards.
+- Dark is the default, not the phone's setting, because dark is what was
+  chosen. The switch on the home screen offers dark, light and auto.
+  `index.html` sets the theme before first paint; `applyTheme()` owns it after.
+- Check every screen at 375 × 667 and 412 × 915, in both themes.
+
 ## Layout
 
 ```
@@ -262,6 +287,7 @@ index.html            app shell
 css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
+js/picker.js          the sheet of all options for one position of a day
 js/search.js          cross-group exercise search (home screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
 js/data/<group>.js    six groups, 220 exercises, 10+ per region:
@@ -271,6 +297,7 @@ js/data/<group>.js    six groups, 220 exercises, 10+ per region:
                         arms 33 (biceps, triceps, forearms)
                         legs 45 (quads, hamstrings, glutes, calves)
                         core 34 (lower abs, upper abs, obliques)
+fonts/                Jost (SIL Open Font License), self-hosted for offline use
 img/demo/             demonstration photos (public domain, 720px), <id>-0/-1.jpg
 manifest.webmanifest  PWA manifest (app name, icons, standalone display)
 icons/                generated PNG icons (see tools-make-icons.mjs below)
@@ -408,14 +435,15 @@ display names must follow the no-Latin rule.
 4. Register the group in `REGISTRY` at the top of `js/app.js`. The full shape
    is required — omit `ready` or `load` and the tile is dead:
    ```js
-   { id: 'legs', name: 'Legs', ready: true, count: 44, areas: 4,
-     art: 'quads', load: () => import('./data/legs.js') }
+   { id: 'legs', name: 'Legs', ready: true, count: 45,
+     load: () => import('./data/legs.js') }
    ```
-   `count`, `areas` and `art` render the home tile without loading the data
-   module; keep `count` accurate when you add exercises.
+   `count` renders the home list without loading the data module; keep it
+   accurate when you add exercises. The group also needs a lift in `HERO`, for
+   the photograph on the home screen.
 5. Add the data file and every new photo to `SHELL` in `sw.js`, and bump
    `CACHE`. Missing entries break offline use silently.
-6. Update the numbers the docs and code hard-code: `count` and `areas` in the
+6. Update the numbers the docs and code hard-code: `count` in the
    `REGISTRY`, the group table in README, and the Layout block above. Nothing
    derives these automatically.
 7. Run `node tools/validate.mjs` and fix anything it reports.

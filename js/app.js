@@ -2,23 +2,20 @@ import { createAnatomy, MUSCLES } from './anatomy.js';
 import { buildWorkout, slotOptions, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
 import { openPicker, closePicker, tidy } from './picker.js';
-import { HOME, animateHome } from './looks.js';
-
-const look = () => document.documentElement.dataset.look;
 
 /* ============================================================
    Muscle-group registry.
    To add a group: write js/data/<id>.js in the shape of back.js, drop its
    demonstration photos in img/demo/, and flip `ready` here.
    ============================================================ */
-/* count/areas/art power the home tiles without loading the data modules. */
+/* `count` serves the home screen without loading the data modules. */
 const REGISTRY = [
-  { id: 'back',      name: 'Back',      ready: true, count: 45, parts: ['lats', 'rhomboids', 'erectors', 'rear_delts'], load: () => import('./data/back.js') },
-  { id: 'chest',     name: 'Chest',     ready: true, count: 30, parts: ['mid_chest', 'upper_chest', 'lower_chest'], load: () => import('./data/chest.js') },
-  { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, parts: ['front_delts', 'side_delts', 'traps'], load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, count: 33, parts: ['biceps', 'triceps', 'forearms'], load: () => import('./data/arms.js') },
-  { id: 'legs',      name: 'Legs',      ready: true, count: 45, parts: ['quads', 'hamstrings', 'glutes', 'calves'], load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, count: 34, parts: ['lower_abs', 'upper_abs', 'obliques'], load: () => import('./data/core.js') },
+  { id: 'back',      name: 'Back',      ready: true, count: 45, load: () => import('./data/back.js') },
+  { id: 'chest',     name: 'Chest',     ready: true, count: 30, load: () => import('./data/chest.js') },
+  { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, load: () => import('./data/shoulders.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, count: 33, load: () => import('./data/arms.js') },
+  { id: 'legs',      name: 'Legs',      ready: true, count: 45, load: () => import('./data/legs.js') },
+  { id: 'core',      name: 'Core',      ready: true, count: 34, load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -38,6 +35,24 @@ const store = {
 };
 
 /* ============================================================
+   Theme — dark unless changed; "auto" follows the phone. index.html sets the
+   same attribute before first paint, so a light phone never flashes dark.
+   ============================================================ */
+const THEMES = ['dark', 'light', 'auto'];
+const THEME_ICON = { dark: 'moon', light: 'sun', auto: 'auto' };
+const prefersLight = matchMedia('(prefers-color-scheme: light)');
+let theme = store.get('gym.theme', 'dark');
+if (!THEMES.includes(theme)) theme = 'dark';
+
+function applyTheme() {
+  const light = theme === 'light' || (theme === 'auto' && prefersLight.matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f0f3f0' : '#0b1612');
+}
+applyTheme();
+prefersLight.addEventListener('change', applyTheme);
+
+/* ============================================================
    Icons
    ============================================================ */
 const ICON = {
@@ -46,15 +61,9 @@ const ICON = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>',
   auto: '<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8.5 21h7M12 17v4"/>',
-  bolt: '<path d="M13 2L4.5 13.5H11l-1 8.5 8.5-11.5H12l1-8.5z"/>',
-  shuffle: '<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
-  swap: '<path d="M17 2l4 4-4 4"/><path d="M3 6h18"/><path d="M7 22l-4-4 4-4"/><path d="M21 18H3"/>',
   check: '<path d="M20 6L9 17l-5-5"/>',
   play: '<path d="M8 5v14l11-7z"/>',
   pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
-  spark: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>',
-  add: '<path d="M12 5v14M5 12h14"/>',
-  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
@@ -208,27 +217,54 @@ function goBack(parentHash) {
   else goReplace(parentHash);
 }
 
-function setBar(title, { back = null, search = false } = {}) {
+function setBar(title, { back = null, home = false } = {}) {
   barEl.innerHTML = `
     <div class="bar-in">
       ${back ? `<button class="icon-btn" data-back="${back}" aria-label="Go back">${svgIcon('back')}</button>` : ''}
       <h1 class="bar-title ${back ? '' : 'is-mark'}">${title}</h1>
-      ${search ? `<button class="icon-btn" data-go="#/s" aria-label="Search all exercises">${svgIcon('search')}</button>` : ''}
+      ${home ? `<button class="icon-btn" data-theme-toggle aria-label="Theme: ${theme}. Tap to change.">${svgIcon(THEME_ICON[theme])}</button>
+        <button class="icon-btn" data-go="#/s" aria-label="Search all exercises">${svgIcon('search')}</button>` : ''}
     </div>`;
 }
 
 /* ============================================================
    Screens
    ============================================================ */
+/* The photograph on the home screen works through one lift per group. */
+const HERO = {
+  back: 'bent-over-barbell-row', chest: 'cable-crossover', shoulders: 'seated-lateral-raise',
+  arms: 'concentration-curl', legs: 'barbell-squat', core: 'decline-crunch',
+};
+
 function screenHome() {
-  setBar('The Forge', { search: true });
+  setBar('The Forge', { home: true });
   const groups = REGISTRY.filter((g) => g.ready);
-  const saved = groups.map((g) => ({ g, w: loadWorkout(g.id) })).filter((x) => x.w)
-    .sort((a, b) => (a.w.date < b.w.date ? 1 : -1));
-  root.innerHTML = HOME[look()]({ groups, saved, icon: svgIcon, lengths: LENGTHS, lenOf })
-    + '<div id="install-slot" class="wrap"></div>';
+  // The most recent day still in progress, if there is one.
+  const live = groups.map((g) => ({ g, w: loadWorkout(g.id) }))
+    .filter(({ w }) => w && doneCount(w) < w.items.length)
+    .sort((x, y) => (x.w.date < y.w.date ? 1 : -1))[0];
+  const photo = (g, f, on) => `<img class="${on ? 'on' : ''}" src="./img/demo/${HERO[g.id]}-${f}.jpg" alt="" decoding="async">`;
+  root.innerHTML = `
+    <div class="home">
+      <div class="ph reel">${groups.map((g, i) => photo(g, 0, !i) + photo(g, 1)).join('')}</div>
+      ${live ? `<button class="resume" data-go="#/w/${live.g.id}"><span>Continue ${live.g.name} Day</span>
+          <span>${doneCount(live.w)} of ${live.w.items.length} done</span>${svgIcon('chevron')}</button>`
+        : '<h2 class="ask-day">What are you training today?</h2>'}
+      <nav class="menu">${groups.map((g, i) => `
+        <button data-go="#/g/${g.id}" class="${i ? '' : 'on'}"><span>${g.name}</span><small>${g.count} exercises</small></button>`).join('')}</nav>
+    </div>
+    <div id="install-slot" class="wrap"></div>`;
   renderInstallHint();
-  stopHome = animateHome(look(), root, reducedMotion.matches);
+  if (reducedMotion.matches) return;
+  const imgs = root.querySelectorAll('.reel img');
+  const rows = root.querySelectorAll('.menu button');
+  let k = 0;
+  const timer = setInterval(() => {
+    k = (k + 1) % imgs.length;
+    imgs.forEach((im, i) => im.classList.toggle('on', i === k));
+    rows.forEach((row, i) => row.classList.toggle('on', i === k >> 1));
+  }, 1700);
+  stopHome = () => clearInterval(timer);
 }
 
 function screenSearch() {
@@ -383,7 +419,7 @@ async function screenWorkout(gid) {
             <button class="ph slot-ph" data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${demo(e.id, 1)}" alt="" decoding="async"></button>
             <div class="slot-body">
               <button class="slot-name" data-go="#/g/${gid}/e/${e.id}">${tidy(e.name)}</button>
-              <span class="slot-sub">${it.finisher ? 'Bodyweight finisher' : `${MUSCLES[e.target].name}<span class="slot-kind">, ${patternLabel(e).toLowerCase()}</span>`}<br><span class="${e.setsReps.length < 20 ? 'nb' : ''}">${e.setsReps}</span></span>
+              <span class="slot-sub">${it.finisher ? 'Bodyweight finisher' : `${MUSCLES[e.target].name}, ${patternLabel(e).toLowerCase()}`}<br><span class="${e.setsReps.length < 20 ? 'nb' : ''}">${e.setsReps}</span></span>
               <button class="slot-more" data-options="${i}" aria-label="See all ${n} exercises for position ${it.finisher ? 'plus one' : i + 1}">See all ${n} options</button>
             </div>
             <button class="tick" data-tick="${i}" aria-pressed="${it.done}" aria-label="Mark ${e.name} ${it.done ? 'not done' : 'done'}">${svgIcon('check')}</button>
@@ -497,6 +533,16 @@ document.addEventListener('click', async (ev) => {
   if (nav) {
     tapped = nav.classList.contains('ph') ? nav : nav.querySelector('.ph') ?? nav.closest('.slot')?.querySelector('.ph');
     go(nav.dataset.go);
+    return;
+  }
+
+  const toggle = ev.target.closest('[data-theme-toggle]');
+  if (toggle) {
+    theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+    store.set('gym.theme', theme);
+    applyTheme();
+    toggle.innerHTML = svgIcon(THEME_ICON[theme]);
+    toggle.setAttribute('aria-label', `Theme: ${theme}. Tap to change.`);
     return;
   }
 
