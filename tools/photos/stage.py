@@ -32,7 +32,7 @@ for f in '01':
     a, b = np.percentile(L, [.5, 99.8]); L = np.clip((L - a) / (b - a), 0, 1); p = m > .5
     local = cv2.createCLAHE(2.0, (6, 6)).apply((L * 255).astype(np.uint8)).astype(np.float32) / 255
     M = .55 * L + .45 * local
-    man = np.clip((np.clip(M ** gamma(np.clip(M[p], .01, 1), .42, .45, 1.4), 0, 1) - .42) * 1.18 + .42, 0, 1)
+    man = np.clip((np.clip(M ** gamma(np.clip(L[p], .01, 1), .42, .45, 1.4), 0, 1) - .42) * 1.18 + .42, 0, 1)
     gym = np.minimum(cv2.GaussianBlur(L ** gamma(np.clip(L[~p], .01, 1), gym_t, .6, 5), (0, 0), 1.6) * .9, cap)
     near = np.clip(cv2.GaussianBlur(m, (0, 0), h * .03) * 2.2, 0, 1)
     gym = gym * (1 - near) + (.5 * gym + .25 * M) * near
