@@ -72,6 +72,8 @@ const familyOf = (e) => {
   // Angle is part of the movement. Flat, incline and decline pressing are
   // three different exercises to a trainer, and a chest day wants all three —
   // without this they collapse into one family and crowd each other out.
+  // An incline curl is still a curl, though, so only chest work counts.
+  if (!/press|fly|dip-pushup/.test(base)) return base;
   const angle = /incline/.test(e.id) ? 'incline-' : /decline/.test(e.id) ? 'decline-' : '';
   return angle + base;
 };
@@ -147,7 +149,8 @@ function scoreCandidate(e, { wantCompound, tally, needsAnchor }) {
   else s -= 8;
 
   // Not three pulldowns.
-  s -= 16 * (tally.family.get(familyOf(e)) ?? 0);
+  // Capped, or a third raise would lose to an upright row.
+  s -= Math.min(16 * (tally.family.get(familyOf(e)) ?? 0), 20);
 
   // A spread of rep ranges rather than six sets of twelve. Where each one
   // lands in the session is settled afterwards, by orderDay().
@@ -170,7 +173,7 @@ function scoreCandidate(e, { wantCompound, tally, needsAnchor }) {
  * the day real variety inside it.
  */
 function chooseScored(scored) {
-  const MARGIN = 14;
+  const MARGIN = 22;
   const floor = Math.max(...scored.map(([, s]) => s)) - MARGIN;
   const shortlist = scored.filter(([, s]) => s >= floor);
   const weight = ([, s]) => s - floor + 1;
@@ -307,7 +310,83 @@ function finisherScore(e, group) {
 const finisherPool = (mod, taken) =>
   mod.exercises.filter((e) => e.equipment === 'Bodyweight' && !taken.has(e.id));
 
+/*
+ * The recommendation.
+ *
+ * `group.best` is a researched ranking, not something derived: for each muscle,
+ * what serious lifters and the evidence put first (`first`), what best follows
+ * once the muscle is already worked (`next`) and, where it differs, what still
+ * makes sense late in a long day (`late`). See "What gets recommended" in
+ * CLAUDE.md for the sources.
+ */
+const TOP = 4;
+const RANK_STEP = 8; // what one place higher is worth when a day is drawn
+const REPEAT_DROP = 2.5; // places lost for repeating a motion the muscle has done
+const TIRED = 3; // positions already behind you when `late` takes over
+
+/*
+ * Finer than familyOf, for choosing what follows what inside one muscle: a
+ * pushdown and an overhead extension are one family to the builder, but a
+ * trainer pairs them precisely because they are not the same thing.
+ */
+const MOTIONS = [
+  [/overhead-.*extension/, 'overhead-extension'],
+  [/hammer/, 'neutral-curl'],
+  [/preacher|spider|concentration|machine-curl/, 'braced-curl'],
+  [/seated.*calf/, 'bent-knee-calf'],
+  [/leg-press$|hack-squat/, 'machine-squat'],
+  [/lunge|split-squat|step-up/, 'single-leg-squat'],
+];
+const motionOf = (e) => MOTIONS.find(([re]) => re.test(e.id))?.[1] ?? familyOf(e);
+
+/** Which list a position draws on: its place in the day decides, not chance. */
+function roleOf(mod, items, i) {
+  if (items[i].finisher) return { role: 'finisher', after: -1 };
+  const { byId, group } = mod;
+  const muscle = byId[items[i].id].target;
+  let after = i - 1;
+  while (after >= 0 && byId[items[after].id].target !== muscle) after--;
+  if (after >= 0) return { role: 'next', after };
+  return { role: group.best[muscle].late && i >= TIRED ? 'late' : 'first', after };
+}
+
+/** The top few for one position, best first, leaving out what the day already has. */
+function recommendFor(mod, muscle, role, others) {
+  const { byId, group } = mod;
+  const taken = new Set(others.map((e) => e.id));
+  const lists = group.best[muscle];
+  const ranked = role === 'finisher'
+    ? group.best.finisher
+    : [...new Set([...lists[role], ...lists.next, ...lists.first])];
+  const free = ranked.filter((id) => !taken.has(id)).map((id) => byId[id]);
+  if (role === 'finisher') return free.slice(0, TOP);
+  // The same motion twice for one muscle adds little, so it drops a few places.
+  const had = new Set(role === 'next' ? others.filter((e) => e.target === muscle).map(motionOf) : []);
+  const place = new Map(free.map((e, n) => [e, n + (had.has(motionOf(e)) ? REPEAT_DROP : 0)]));
+  return free.sort((a, b) => place.get(a) - place.get(b)).slice(0, TOP);
+}
+
+function recommended(mod, items, i) {
+  const others = items.filter((_, k) => k !== i).map((it) => mod.byId[it.id]);
+  return recommendFor(mod, mod.byId[items[i].id].target, roleOf(mod, items, i).role, others);
+}
+
+/*
+ * A day built from recommendations. Each draw is ordered afterwards, which can
+ * leave an exercise somewhere it is not a top choice, so the day is drawn again
+ * until every position holds one. A chosen equipment filter comes first: there
+ * the recommendation is followed only as far as the equipment allows.
+ */
 function buildWorkout(mod, filter, len = mod.group.regions.length) {
+  let items;
+  for (let tries = 0; tries < 60; tries++) {
+    items = drawDay(mod, filter, len);
+    if (filter !== 'All' || items.every((it, i) => recommended(mod, items, i).some((e) => e.id === it.id))) break;
+  }
+  return items;
+}
+
+function drawDay(mod, filter, len) {
   const { group, exercises } = mod;
   const matches = (e) => filter === 'All' || e.equipment === filter;
   const seq = regionSequence(group, len);
@@ -324,6 +403,13 @@ function buildWorkout(mod, filter, len = mod.group.regions.length) {
     // of it — fall back to the whole region rather than dropping a slot.
     let pool = inRegion.filter(matches);
     if (!pool.length) pool = inRegion;
+    // Then only what is recommended for this place in the day.
+    // A muscle with a `late` list (the lower back) opens the day heavy half the
+    // time and waits for the end, with something lighter, the other half.
+    const late = !opened.has(region) && group.best[region].late && Math.random() < 0.5;
+    const role = opened.has(region) ? 'next' : late ? 'late' : 'first';
+    const top = recommendFor(mod, region, role, picked).filter((e) => pool.includes(e));
+    if (top.length) pool = top;
 
     /*
      * Every muscle opens with a compound — that is what anchors it, and
@@ -335,13 +421,16 @@ function buildWorkout(mod, filter, len = mod.group.regions.length) {
      * never ask for one; muscles with no isolation at all (every rhomboid
      * movement is a row) let the remaining terms pick the most different row.
      */
-    const wantCompound = !opened.has(region)
+    const wantCompound = !opened.has(region) && !late
       && leadsWithCompound(region, exercises)
       && pool.some((e) => e.pattern === 'compound');
 
-    const needsAnchor = !picked.some((e) => e.pattern === 'compound' && repBucket(e) === 'heavy');
+    const needsAnchor = leadsWithCompound(region, exercises)
+      && !picked.some((e) => e.pattern === 'compound' && repBucket(e) === 'heavy');
     const ctx = { wantCompound, needsAnchor, tally: tallyOf(picked) };
-    const best = chooseScored(pool.map((e) => [e, scoreCandidate(e, ctx)]));
+    // The ranking counts, so the first choice turns up more than the fourth.
+    const place = (e) => (top.includes(e) ? RANK_STEP * (top.length - top.indexOf(e)) : 0);
+    const best = chooseScored(pool.map((e) => [e, scoreCandidate(e, ctx) + place(e)]));
 
     picked.push(best);
     used.add(best.id);
@@ -359,9 +448,11 @@ function buildWorkout(mod, filter, len = mod.group.regions.length) {
    * finisher is the right answer there, not a bug to paper over — every other
    * filter always leaves one.
    */
-  const pool = finisherPool(mod, new Set(picked.map((e) => e.id)));
+  const free = finisherPool(mod, new Set(picked.map((e) => e.id)));
+  const top = recommendFor(mod, null, 'finisher', picked);
+  const pool = top.length ? top : free;
   if (pool.length) {
-    const bonus = chooseScored(pool.map((e) => [e, finisherScore(e, group)]));
+    const bonus = chooseScored(pool.map((e, n) => [e, top.length ? -8 * n : finisherScore(e, group)]));
     items.push({ id: bonus.id, done: false, finisher: true });
   }
   return items;
@@ -394,24 +485,29 @@ function slotAlternatives(mod, items, i) {
 
 /**
  * Everything that can fill one position, for the picker: the whole muscle (or,
- * for the finisher, all the group's bodyweight work), nothing left out. The
- * kind of movement now in the position comes first, best fit first.
- * An exercise already in another position is listed with `usedAt`, so a gap in
- * the list never has to be explained.
+ * for the finisher, all the group's bodyweight work), nothing left out. The top
+ * recommendations for this place in the day come first, then the others, with
+ * the rest of the ranking ahead of what is not ranked. An exercise already in
+ * another position is listed last with `usedAt`, so a gap in the list never has
+ * to be explained.
  */
 function slotOptions(mod, items, i) {
-  const { byId } = mod;
-  const free = slotAlternatives(mod, items, i).map((e) => ({ e, usedAt: -1 }));
+  const { byId, group } = mod;
   const cur = byId[items[i].id];
+  const { role, after } = roleOf(mod, items, i);
+  const top = recommended(mod, items, i);
+  const lists = role === 'finisher' ? group.best : group.best[cur.target];
+  const ranked = [...lists[role], ...(lists.next ?? []), ...(lists.first ?? [])];
+  const place = (e) => (ranked.includes(e.id) ? ranked.indexOf(e.id) : ranked.length);
+  const rest = slotAlternatives(mod, items, i).filter((e) => !top.includes(e)).sort((a, b) => place(a) - place(b));
   const used = items
     .map((it, k) => ({ e: byId[it.id], usedAt: k }))
     .filter(({ e, usedAt }) => usedAt !== i
       && (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === cur.target));
-  const all = [...free, ...used];
-  const LABEL = { compound: 'Compound', isolation: 'Isolation' };
-  return [cur.pattern, cur.pattern === 'compound' ? 'isolation' : 'compound']
-    .map((k) => ({ label: LABEL[k], options: all.filter(({ e }) => e.pattern === k) }))
-    .filter((g) => g.options.length);
+  return [
+    { label: 'Top recommended', role, after, options: top.map((e) => ({ e, usedAt: -1, why: group.best.why[e.id] })) },
+    { label: 'Others', options: [...rest.map((e) => ({ e, usedAt: -1 })), ...used] },
+  ].filter((g) => g.options.length);
 }
 
 /**
@@ -428,6 +524,7 @@ export {
   buildWorkout,
   slotAlternatives,
   slotOptions,
+  recommended,
   dateKey,
   // Exported for tools/test-builder.mjs, not used by app.js:
   regionSequence,

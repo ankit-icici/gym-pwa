@@ -2,20 +2,21 @@ import { createAnatomy, MUSCLES } from './anatomy.js';
 import { buildWorkout, slotOptions, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
 import { openPicker, closePicker, tidy } from './picker.js';
+import { focusOn } from './focus.js';
 
 /* ============================================================
    Muscle-group registry.
    To add a group: write js/data/<id>.js in the shape of back.js, drop its
-   demonstration photos in img/demo/, and flip `ready` here.
+   demonstration photos in img/lift/, and flip `ready` here.
    ============================================================ */
 /* `count` serves the home screen without loading the data modules. */
 const REGISTRY = [
-  { id: 'back',      name: 'Back',      ready: true, count: 45, load: () => import('./data/back.js') },
-  { id: 'chest',     name: 'Chest',     ready: true, count: 30, load: () => import('./data/chest.js') },
+  { id: 'back',      name: 'Back',      ready: true, count: 46, load: () => import('./data/back.js') },
+  { id: 'chest',     name: 'Chest',     ready: true, count: 31, load: () => import('./data/chest.js') },
   { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, count: 33, load: () => import('./data/arms.js') },
-  { id: 'legs',      name: 'Legs',      ready: true, count: 45, load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, count: 34, load: () => import('./data/core.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, count: 39, load: () => import('./data/arms.js') },
+  { id: 'legs',      name: 'Legs',      ready: true, count: 49, load: () => import('./data/legs.js') },
+  { id: 'core',      name: 'Core',      ready: true, count: 35, load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -74,11 +75,6 @@ const svgIcon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-h
    Two photographs of a real lifter — starting position and peak — cross-faded
    on a loop. One active player at a time; released on every route change.
    ============================================================ */
-/* Load events do not bubble, so listen on the way down. */
-document.addEventListener('load', ({ target: im }) => {
-  if (im instanceof HTMLImageElement) im.classList.toggle('tall', im.naturalHeight > im.naturalWidth * 0.72);
-}, true);
-
 let player = null;
 let stopHome = () => {};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -261,7 +257,7 @@ function screenHome() {
   const live = groups.map((g) => ({ g, w: saved.get(g.id) }))
     .filter(({ w }) => w && doneCount(w) < w.items.length)
     .sort((x, y) => touched(y.w) - touched(x.w) || doneCount(y.w) - doneCount(x.w))[0];
-  const photo = (g, f, on) => `<img class="${on ? 'on' : ''}" src="./img/demo/${HERO[g.id]}-${f}.jpg" alt="" decoding="async">`;
+  const photo = (g, f, on) => `<img class="${on ? 'on' : ''}" src="./img/lift/${HERO[g.id]}-${f}.jpg" alt="" decoding="async">`;
   root.innerHTML = `
     <div class="home">
       <div class="ph reel">${groups.map((g, i) => photo(g, 0, !i) + photo(g, 1)).join('')}</div>
@@ -333,7 +329,7 @@ const patternLabel = (e) => (e.pattern === 'compound' ? 'Compound' : 'Isolation'
 
 function exerciseCard(gid, e, demo, groupName = '') {
   return `<button class="row" data-go="#/g/${gid}/e/${e.id}">
-    <span class="ph row-ph"><img src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
+    <span class="ph row-ph" ${focusOn(e.id)}><img src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
     <span class="row-body">
       <span class="row-name">${e.name}</span>
       <span class="row-sub">${groupName ? `${MUSCLES[e.target].name}, ` : ''}${groupName ? e.equipment.toLowerCase() : e.equipment}, ${patternLabel(e).toLowerCase()}</span>
@@ -443,7 +439,7 @@ async function screenWorkout(gid) {
           const n = slotOptions(mod, w.items, i).reduce((c, g) => c + g.options.length, 0);
           return `<li class="slot ${it.done ? 'is-done' : ''}">
             <span class="slot-num">${it.finisher ? '+1' : i + 1}</span>
-            <button class="ph slot-ph" data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${demo(e.id, 1)}" alt="" decoding="async"></button>
+            <button class="ph slot-ph" ${focusOn(e.id)} data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${demo(e.id, 1)}" alt="" decoding="async"></button>
             <div class="slot-body">
               <button class="slot-name" data-go="#/g/${gid}/e/${e.id}">${tidy(e.name)}</button>
               <span class="slot-sub">${it.finisher ? 'Bodyweight finisher' : `${MUSCLES[e.target].name}, ${patternLabel(e).toLowerCase()}`}<br><span class="${e.setsReps.length < 20 ? 'nb' : ''}">${e.setsReps}</span></span>
@@ -638,7 +634,7 @@ document.addEventListener('click', async (ev) => {
         onClose: async () => {
           if (parseRoute().name !== 'workout') return;
           await screenWorkout(gid);
-          root.querySelector(`[data-options="${more.dataset.options}"]`)?.focus({ preventScroll: true });
+          root.querySelector(`[data-options="${more.dataset.options}"]`)?.focus({ preventScroll: true, focusVisible: !ev.detail }); // the ring only for a keyboard
         },
       });
       return;

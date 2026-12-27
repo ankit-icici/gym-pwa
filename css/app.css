@@ -9,7 +9,6 @@
   --body: #2b3531; --mark: #dcc48c; --btn: #eef3ec; --btn-text: #0b1612;
   /* Photographs are black and white: they come from several gyms with loud
      walls, and this is what makes 440 of them read as one shoot. */
-  --grade: grayscale(1) contrast(1.08);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -34,12 +33,12 @@ main { flex: 1; display: flex; flex-direction: column; padding-bottom: calc(24px
 small { font-size: 14px; color: var(--text-2); }
 svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Every photograph is graded to the look, so many gyms read as one shoot. */
+/* The photographs are already black and white and lit for the lifter (see
+   CLAUDE.md), so many gyms read as one shoot. Thumbnails zoom in on the lifter
+   with --zoom and --at from js/focus.js. */
 .ph { position: relative; display: block; overflow: hidden; isolation: isolate; background: var(--raise); aspect-ratio: 3 / 2; }
-.ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: var(--grade); }
+.ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(var(--zoom, 1)); transform-origin: var(--at, 50% 50%); }
 .ph > :not(img) { z-index: 2; }
-/* Upright photographs are shown whole: filling the frame would cut off heads. */
-.ph img.tall { object-fit: contain; } .ph:has(img.tall) { background: #141414; }
 .f1 { opacity: 0; animation: rep 4.4s ease-in-out infinite; }
 @keyframes rep { 0%, 38% { opacity: 0; } 50%, 88% { opacity: 1; } 100% { opacity: 0; } }
 
@@ -151,9 +150,17 @@ dialog { color: var(--text); border: 0; }
 .sheet-body { flex: 1; overflow-y: auto; padding: 0 var(--pad) 10px; }
 .pos { display: flex; padding: 0 calc(var(--pad) - 8px) env(safe-area-inset-bottom); border-top: 1px solid var(--line); }
 .pos-btn { flex: 1; height: 50px; text-align: center; font-size: 19px; color: var(--text-2); border-top: 2px solid transparent; margin-top: -1px; font-variant-numeric: tabular-nums; }
+.pos-btn:focus-visible { outline-offset: -5px; }
 .pos-btn[aria-pressed="true"] { color: var(--text); border-color: var(--mark); font-weight: var(--strong); }
-.opt-head { font-size: 16px; font-weight: var(--strong); margin: 6px 0 4px; line-height: 1.3; }
-.opts { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 8px; }
+.opt-head { font-size: 17px; font-weight: var(--strong); margin: 8px 0 6px; line-height: 1.3; } .opt-head span { font-weight: 400; font-size: 15px; color: var(--text-2); }
+.opts + .opt-head { margin-top: 20px; }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+.is-top { grid-template-columns: repeat(2, 1fr); gap: 12px 10px; }
+.is-top .opt-name { font-size: 17px; } .is-top .opt-kit { font-size: 14px; margin-top: 1px; text-wrap: balance; }
+/* Short lists are shown larger, so the sheet is always well filled. */
+[data-fit="roomy"] .opts { grid-template-columns: repeat(2, 1fr); } [data-fit="large"] .opts { grid-template-columns: 1fr; gap: 24px; }
+@media (min-height: 741px) { [data-fit="roomy"] .opt-ph { aspect-ratio: 4 / 3; } }
+@media (min-width: 640px) { .opts { grid-template-columns: repeat(5, 1fr); } .is-top, .sheet[data-fit] .is-top { grid-template-columns: repeat(4, 1fr); } }
 .opt { display: grid; align-content: start; }
 .opt-ph { border-radius: var(--r); transition: box-shadow .25s; margin-bottom: 5px; } .opt .f1 { animation: none; }
 .opt-name { font-size: 14px; line-height: 1.18; font-weight: 400; } .opt-kit { font-size: 13px; color: var(--text-2); line-height: 1.3; }
@@ -162,18 +169,7 @@ dialog { color: var(--text); border: 0; }
 .opt.is-on .opt-ph { box-shadow: 0 0 0 2.5px var(--mark); } .opt.is-on .opt-tick { transform: none; } .opt.is-on .f1 { animation: rep 3s ease-in-out infinite; } .opt.is-on .opt-name { color: var(--mark); }
 .opt:disabled { cursor: default; } .opt:disabled .opt-ph { opacity: .35; } .opt:disabled .opt-name { color: var(--text-2); }
 
-/* One run of tiles, without the two headings, when the list is short or the
-   phone is: a heading per kind would leave holes in the grid. */
-.sheet:not([data-fit="grid"]) .sheet-body { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 10px; align-content: start; padding-top: 6px; }
-.sheet:not([data-fit="grid"]) .opts { display: contents; } .sheet:not([data-fit="grid"]) .opt-head { display: none; }
-.sheet:not([data-fit="grid"]) .opt-name { font-size: 16px; } .sheet:not([data-fit="grid"]) .opt-kit { font-size: 14px; }
-[data-fit="list"] .opt { grid-template-columns: 52% 1fr; column-gap: 16px; align-content: center; } [data-fit="list"] .opt-ph { grid-row: 1 / 3; margin: 2px 0; }
-[data-fit="list"] .opt-name { align-self: end; } [data-fit="list"] .opt-kit { align-self: start; }
-@media (max-height: 740px) {
-  .sheet .sheet-body { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 6px 8px; align-content: start; padding: 2px var(--pad) 4px; }
-  .opts { display: contents; } .opt-head { display: none; } .opt-ph { aspect-ratio: 5 / 3; margin-bottom: 4px; }
-  .sheet:not([data-fit="grid"]) .sheet-body { gap: 6px 10px; }
-}
+@media (max-height: 740px) { .opt-ph { aspect-ratio: 5 / 3; margin-bottom: 4px; } .opts + .opt-head { margin-top: 14px; } }
 
 /* ---------- the question before a day is lost ---------- */
 .ask { width: min(calc(100vw - 2 * var(--pad)), 400px); padding: 0; background: var(--raise); border-radius: 6px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .6); }

@@ -20,6 +20,79 @@ export const group = {
    * the largest share. Traps get their shrug and are done.
    */
   volume: { front_delts: 2, side_delts: 3, traps: 1 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    front_delts: {
+      first: [
+        "seated-dumbbell-press", "machine-shoulder-press", "smith-shoulder-press",
+        "seated-barbell-press", "overhead-barbell-press", "arnold-press",
+        "standing-dumbbell-press",
+      ],
+      next: [
+        "cable-front-raise", "front-raise", "machine-shoulder-press", "arnold-press",
+        "cable-shoulder-press", "standing-dumbbell-press",
+      ],
+    },
+    side_delts: {
+      first: [
+        "dumbbell-lateral-raise", "cable-lateral-raise", "seated-lateral-raise",
+        "incline-lateral-raise", "one-arm-lateral-raise", "seated-cable-lateral-raise",
+        "upright-barbell-row",
+      ],
+      next: [
+        "cable-lateral-raise", "dumbbell-lateral-raise", "incline-lateral-raise", "seated-lateral-raise",
+        "seated-cable-lateral-raise", "one-arm-lateral-raise", "upright-barbell-row",
+        "lying-lateral-raise", "partial-lateral-raise",
+      ],
+    },
+    traps: {
+      first: [
+        "dumbbell-shrug", "barbell-shrug", "machine-shrug", "behind-the-back-shrug",
+        "cable-shrug", "smith-behind-back-shrug",
+      ],
+      next: [
+        "upright-cable-row", "cable-shrug", "behind-the-back-shrug", "dumbbell-shrug",
+        "dumbbell-upright-row", "machine-shrug",
+      ],
+    },
+    finisher: [
+      "handstand-push-up", "scapular-pull-up",
+    ],
+    why: {
+      "seated-dumbbell-press": "Long range, back supported",
+      "machine-shoulder-press": "Stable, so you can go all out",
+      "smith-shoulder-press": "Fixed path, load it heavy",
+      "seated-barbell-press": "Heavy, easy to progress",
+      "overhead-barbell-press": "Strength lift, whole body works",
+      "arnold-press": "Long range, use lighter weights",
+      "standing-dumbbell-press": "Free path, needs more balance",
+      "cable-front-raise": "Front delts only, steady tension",
+      "front-raise": "Front delts only, simple set-up",
+      "cable-shoulder-press": "Lighter press, constant pull",
+      "dumbbell-lateral-raise": "Grew side delts in a study",
+      "cable-lateral-raise": "Grew delts as well as dumbbells",
+      "seated-lateral-raise": "Sitting stops you swinging",
+      "incline-lateral-raise": "Harder at the bottom, no cheating",
+      "one-arm-lateral-raise": "Full focus on one side",
+      "seated-cable-lateral-raise": "Cable tension, no body swing",
+      "upright-barbell-row": "Go wide: more delt, heavier load",
+      "lying-lateral-raise": "Loads the stretch, go very light",
+      "partial-lateral-raise": "Extra reps when delts are tired",
+      "dumbbell-shrug": "Free path, arms by your sides",
+      "barbell-shrug": "Heavy, easy to progress",
+      "machine-shrug": "Heavy and stable, easy to set up",
+      "behind-the-back-shrug": "Bar behind you, a new angle",
+      "cable-shrug": "Constant pull, good for high reps",
+      "smith-behind-back-shrug": "Fixed path, easier to learn",
+      "upright-cable-row": "Pulls up, not just a shrug",
+      "dumbbell-upright-row": "Pulls up, wrists move freely",
+      "handstand-push-up": "Hard press, use a wall",
+      "scapular-pull-up": "Light, for lower traps",
+    },
+  },
 };
 
 export const exercises = [
@@ -262,7 +335,7 @@ export const exercises = [
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

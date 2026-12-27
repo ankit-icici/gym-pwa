@@ -18,6 +18,74 @@ export const group = {
    * slow enough to recover to justify crowding out another.
    */
   volume: { lower_abs: 2, upper_abs: 2, obliques: 2 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    lower_abs: {
+      first: [
+        "hanging-leg-raise", "decline-reverse-crunch", "captains-chair-knee-raise",
+        "cable-reverse-crunch", "hanging-pike", "reverse-crunch", "smith-machine-hip-raise",
+      ],
+      next: [
+        "reverse-crunch", "cable-reverse-crunch", "captains-chair-knee-raise",
+        "decline-reverse-crunch", "ball-pull-in", "hip-raise", "lying-leg-raise",
+      ],
+    },
+    upper_abs: {
+      first: [
+        "cable-crunch", "machine-crunch", "decline-crunch", "ab-rollout", "ball-crunch",
+        "sit-up", "crunch",
+      ],
+      next: [
+        "ball-crunch", "machine-crunch", "ab-rollout", "decline-crunch", "cable-crunch",
+        "crunch", "legs-up-crunch",
+      ],
+    },
+    obliques: {
+      first: [
+        "cable-woodchop", "twisting-cable-crunch", "dumbbell-side-bend", "side-plank",
+        "cable-russian-twist", "side-jackknife",
+      ],
+      next: [
+        "cable-woodchop", "side-plank", "twisting-cable-crunch", "oblique-crunch",
+        "dumbbell-side-bend", "side-jackknife", "bicycle-crunch",
+      ],
+    },
+    finisher: [
+      "reverse-crunch", "crunch", "hanging-leg-raise", "ball-crunch", "bicycle-crunch",
+      "decline-crunch",
+    ],
+    why: {
+      "hanging-leg-raise": "Very demanding; curl hips up",
+      "decline-reverse-crunch": "Steeper bench makes it harder",
+      "captains-chair-knee-raise": "Back support, grip won't give out",
+      "cable-reverse-crunch": "Lets you add weight each week",
+      "hanging-pike": "For advanced lifters",
+      "reverse-crunch": "Curls the hips, not just the legs",
+      "smith-machine-hip-raise": "Hip lift you can load",
+      "ball-pull-in": "Works abs and sides together",
+      "hip-raise": "Simple hip curl, no kit needed",
+      "lying-leg-raise": "Easier; press lower back down",
+      "cable-crunch": "Heavy, with a full stretch",
+      "machine-crunch": "Stable, easy to add weight",
+      "decline-crunch": "Hold a plate to make it harder",
+      "ab-rollout": "Abs brace hard at full reach",
+      "ball-crunch": "Extra stretch over the ball",
+      "sit-up": "Long range, hips help",
+      "crunch": "Simple, good to failure",
+      "legs-up-crunch": "Keeps the lower back flat",
+      "cable-woodchop": "Loaded twist, steady tension",
+      "twisting-cable-crunch": "Loaded crunch with a twist",
+      "dumbbell-side-bend": "Good stretch, easy to add weight",
+      "side-plank": "Works the sides without bending",
+      "cable-russian-twist": "Loaded twist lying on a ball",
+      "side-jackknife": "Side crunch, no kit needed",
+      "oblique-crunch": "Simple, squeeze one side",
+      "bicycle-crunch": "Twist and crunch, no kit needed",
+    },
+  },
 };
 
 export const exercises = [
@@ -187,7 +255,7 @@ export const exercises = [
     cues: ["Straight line, glutes squeezed", "Push the floor away", "Quality seconds beat long saggy ones"],
   },
 
-  /* ─────  OBLIQUES  (11)  ───── */
+  /* ─────  OBLIQUES  (12)  ───── */
   {
     id: "russian-twist", name: "Russian Twist",
     equipment: "Bodyweight", target: "obliques", pattern: "isolation",
@@ -265,10 +333,17 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × 10–12 each side",
     cues: ["Press out and hold — do not rotate", "Anti-rotation is the whole point", "Brutally honest core strength"],
   },
+  {
+    id: "twisting-cable-crunch", name: "Twisting Cable Crunch",
+    equipment: "Cable", target: "obliques", pattern: "isolation",
+    secondary: ["abs"],
+    level: "Beginner", setsReps: "3 × 20 total",
+    cues: ["Hips still, only the ribs move", "Bring one elbow towards the other knee", "Slow on the way up"],
+  },
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

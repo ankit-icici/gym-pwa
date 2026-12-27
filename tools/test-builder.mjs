@@ -137,6 +137,18 @@ for (const mod of mods) {
           if (shown.length !== due.length || due.some((e) => !shown.some((o) => o.e.id === e.id))) {
             note(`${where}: slot ${i + 1} shows ${shown.length} of ${due.length} options`);
           }
+          /* The top few come first, each free to choose and with its reason. */
+          const [top] = slotOptions(mod, items, i);
+          // A bodyweight-only day has already used most of what could finish it.
+          const few = !items[i].finisher ? 4 : filter === 'Bodyweight' ? 1 : 2;
+          if (top.label !== 'Top recommended' || top.options.length < few || top.options.length > 4) {
+            note(`${where}: slot ${i + 1} recommends ${top.options.length} exercises`);
+          }
+          if (top.options.some((o) => o.usedAt >= 0 || !o.why)) note(`${where}: slot ${i + 1} recommends one already in the day, or without a reason`);
+          /* A day built with no filter is made of recommendations, never chance. */
+          if (filter === 'All' && !top.options.some((o) => o.e.id === items[i].id)) {
+            note(`${where}: built "${items[i].id}" into slot ${i + 1}, where it is not a top choice`);
+          }
           for (const { e, usedAt } of shown) {
             const at = items.findIndex((it, k) => k !== i && it.id === e.id);
             if (at !== usedAt) note(`${where}: slot ${i + 1} mislabels where ${e.id} is used`);

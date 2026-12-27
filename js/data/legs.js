@@ -19,10 +19,105 @@ export const group = {
    * small movement.
    */
   volume: { quads: 3, hamstrings: 3, glutes: 2, calves: 1 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    quads: {
+      first: [
+        "barbell-squat", "leg-press", "hack-squat-machine", "smith-machine-squat", "front-squat",
+        "bulgarian-split-squat", "dumbbell-lunge",
+      ],
+      next: [
+        "leg-extension", "bulgarian-split-squat", "dumbbell-lunge", "leg-press",
+        "hack-squat-machine", "goblet-squat",
+      ],
+    },
+    hamstrings: {
+      first: [
+        "romanian-deadlift", "smith-stiff-leg-deadlift", "dumbbell-stiff-leg-deadlift",
+        "stiff-leg-deadlift", "glute-ham-raise",
+      ],
+      next: [
+        "seated-leg-curl", "lying-leg-curl", "standing-leg-curl", "nordic-curl",
+        "glute-ham-raise", "ball-leg-curl",
+      ],
+    },
+    glutes: {
+      first: [
+        "hip-thrust", "barbell-walking-lunge", "dumbbell-reverse-lunge", "cable-pull-through",
+        "barbell-glute-bridge", "step-up-with-knee-raise", "single-leg-glute-bridge",
+      ],
+      next: [
+        "hip-abduction-machine", "cable-kickback", "hip-thrust", "cable-pull-through",
+        "single-leg-glute-bridge", "glute-kickback", "glute-bridge",
+      ],
+    },
+    calves: {
+      first: [
+        "standing-calf-raise", "leg-press-calf-raise", "smith-calf-raise",
+        "single-leg-calf-raise", "donkey-calf-raise", "barbell-calf-raise",
+        "dumbbell-calf-raise",
+      ],
+      next: [
+        "seated-calf-raise", "single-leg-calf-raise", "leg-press-calf-raise",
+        "barbell-seated-calf-raise", "donkey-calf-raise", "seated-one-leg-calf-raise",
+      ],
+    },
+    finisher: [
+      "bodyweight-walking-lunge", "bodyweight-squat", "step-up-with-knee-raise",
+      "single-leg-glute-bridge", "glute-bridge", "ball-leg-curl",
+    ],
+    why: {
+      "barbell-squat": "Heavy, trains quads and glutes",
+      "leg-press": "Heavy quads with your back propped",
+      "hack-squat-machine": "Deep knee bend, back supported",
+      "smith-machine-squat": "Squat with less balancing to do",
+      "front-squat": "Upright squat, more knee bend",
+      "bulgarian-split-squat": "One leg at a time, deep stretch",
+      "dumbbell-lunge": "Quads and glutes, no rack needed",
+      "leg-extension": "Grows the front thigh squats miss",
+      "goblet-squat": "Light, easy to do when tired",
+      "romanian-deadlift": "Heavy stretch, easy to progress",
+      "smith-stiff-leg-deadlift": "Heavy stretch on a fixed bar path",
+      "dumbbell-stiff-leg-deadlift": "Same stretch, no barbell needed",
+      "stiff-leg-deadlift": "Loads the hamstrings in a stretch",
+      "glute-ham-raise": "Hard knee bend with bodyweight",
+      "seated-leg-curl": "Grew more muscle than lying curls",
+      "lying-leg-curl": "Bends the knee, common machine",
+      "standing-leg-curl": "One leg at a time, evens sides",
+      "nordic-curl": "Very hard, no weights needed",
+      "ball-leg-curl": "Hamstrings, needs a gym ball",
+      "hip-thrust": "Heavy on glutes, spares the legs",
+      "barbell-walking-lunge": "Loads the glutes in a deep stretch",
+      "dumbbell-reverse-lunge": "Glute stretch, easy on balance",
+      "cable-pull-through": "Hip hinge, light on the back",
+      "barbell-glute-bridge": "Hip thrust from the floor",
+      "step-up-with-knee-raise": "One leg at a time, only a box",
+      "single-leg-glute-bridge": "Harder bridge with no weights",
+      "hip-abduction-machine": "Works the upper and side glutes",
+      "cable-kickback": "Glutes alone, one side at a time",
+      "glute-kickback": "Light floor move for extra reps",
+      "glute-bridge": "Simple, good for high reps",
+      "standing-calf-raise": "Grew calves more than seated",
+      "leg-press-calf-raise": "Straight legs, easy deep stretch",
+      "smith-calf-raise": "Heavy and steady, use a step",
+      "single-leg-calf-raise": "Full stretch with one dumbbell",
+      "donkey-calf-raise": "Straight legs, deep stretch",
+      "barbell-calf-raise": "Straight legs, just a barbell",
+      "dumbbell-calf-raise": "Straight legs, very simple setup",
+      "seated-calf-raise": "Bent knee, works the deeper calf",
+      "barbell-seated-calf-raise": "Seated raise without the machine",
+      "seated-one-leg-calf-raise": "Deeper calf, one side at a time",
+      "bodyweight-walking-lunge": "Whole leg, only needs floor space",
+      "bodyweight-squat": "Simple, good for high reps",
+    },
+  },
 };
 
 export const exercises = [
-  /* ─────  QUADS  (13)  ───── */
+  /* ─────  QUADS  (15)  ───── */
   {
     id: "barbell-squat", name: "Barbell Squat",
     equipment: "Barbell", target: "quads", pattern: "compound",
@@ -114,6 +209,20 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × 15–20",
     cues: ["Arms forward for balance", "Full depth, heels down", "Warm-up staple or high-rep burner"],
   },
+  {
+    id: "trap-bar-deadlift", name: "Trap-Bar Deadlift",
+    equipment: "Barbell", target: "quads", pattern: "compound",
+    secondary: ["glutes", "hamstrings", "erectors"],
+    level: "Intermediate", setsReps: "3–4 × 5–8",
+    cues: ["Stand in the middle, handles at your sides", "Hips down, chest up, push the floor away", "Stand tall, no leaning back"],
+  },
+  {
+    id: "bodyweight-walking-lunge", name: "Walking Lunge",
+    equipment: "Bodyweight", target: "quads", pattern: "compound",
+    secondary: ["glutes", "hamstrings"],
+    level: "Beginner", setsReps: "3 × as many as you can",
+    cues: ["Long step, back knee almost to the floor", "Push through the front heel", "Chest up all the way across"],
+  },
 
   /* ─────  HAMSTRINGS  (11)  ───── */
   {
@@ -194,7 +303,7 @@ export const exercises = [
     cues: ["Hips stay bridged the whole set", "Drag the ball in with the heels", "Roll out slow"],
   },
 
-  /* ─────  GLUTES  (11)  ───── */
+  /* ─────  GLUTES  (13)  ───── */
   {
     id: "hip-abduction-machine", name: "Hip Abduction Machine",
     equipment: "Machine", target: "glutes", pattern: "isolation",
@@ -272,6 +381,20 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × 20–30 s",
     cues: ["Face down, legs long", "Small fast kicks from the hips", "Squeeze the glutes, not the lower back"],
   },
+  {
+    id: "barbell-walking-lunge", name: "Barbell Walking Lunge",
+    equipment: "Barbell", target: "glutes", pattern: "compound",
+    secondary: ["quads", "hamstrings", "calves"],
+    level: "Intermediate", setsReps: "3 × 10–12 each leg",
+    cues: ["Long step, slight lean from the hips", "Back knee almost to the floor", "Drive up through the front heel"],
+  },
+  {
+    id: "dumbbell-reverse-lunge", name: "Dumbbell Reverse Lunge",
+    equipment: "Dumbbell", target: "glutes", pattern: "compound",
+    secondary: ["quads", "hamstrings"],
+    level: "Beginner", setsReps: "3 × 10–12 each leg",
+    cues: ["Step back, weight stays on the front foot", "Lower until the front hip is stretched", "Pull yourself up with the front leg"],
+  },
 
   /* ─────  CALVES  (10)  ───── */
   {
@@ -347,7 +470,7 @@ export const exercises = [
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

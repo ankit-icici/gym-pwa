@@ -105,7 +105,7 @@ across machines and sessions.
 
 Every exercise is shown as a **pair of photographs of a real lifter** — starting
 position and peak — cross-faded on a loop. The pairs live at
-`img/demo/<exercise-id>-0.jpg` and `-1.jpg` (a naming convention, so there is no
+`img/lift/<exercise-id>-0.jpg` and `-1.jpg` (a naming convention, so there is no
 per-exercise wiring) and come from
 [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is
 public domain (Unlicense).
@@ -251,21 +251,69 @@ Every day then gets one extra bodyweight movement on top of the chosen length �
 push-ups closing a chest day, chin-ups closing a back day. It is outside the
 length selector on purpose: a 6-exercise day returns 7 items, the last one
 flagged `finisher: true`, rendered as "+1" rather than numbered into the
-sequence. `finisherScore` prefers a compound, on one of the group's lead
+sequence. It comes from `group.best.finisher`; failing that, `finisherScore` prefers a compound, on one of the group's lead
 muscles, prescribed by effort rather than by a rep count.
 
 Every position in a day has "See all N options", which opens one sheet with
-everything that can go there (`js/picker.js`, fed by `slotOptions`). It
-replaced a swap button that offered one exercise per tap: the owner asked to
-see all the options for a position together. So:
+everything that can go there (`js/picker.js`, fed by `slotOptions`). The owner
+asked for all the options together, and on December 27, 2026 for the top 3–4 for
+that position first and the rest as others. So:
 
-- Nothing is left out. A numbered position lists the whole muscle; the
-  finisher lists the group's bodyweight work. An exercise already used
-  elsewhere in the day is shown dimmed with its number, not hidden.
-- `slotAlternatives` still does the ranking, against the rest of the day, and
-  the kind of movement now in the position is listed first.
+- **Top recommended** shows up to four, each with a short reason. **Others** is
+  everything else; nothing is left out. An exercise already used elsewhere in
+  the day is dimmed with its number, last, and never takes a recommended place.
 - Taps in the first 350 ms are ignored, so a double tap cannot choose.
-- `tools/test-builder.mjs` asserts the list is complete for every position.
+- `tools/test-builder.mjs` asserts all of this for every position.
+
+### What gets recommended
+
+The owner's brief: match what a top bodybuilder would do, from research, "should
+not be random". So the ranking is authored data, `group.best` in each
+`js/data/<group>.js`, not something the scorer derives:
+
+- `first`: for the first exercise of a muscle in the day. `next`: for once the
+  muscle is already worked. `late` (lower back only): for the fourth position on,
+  when a heavy deadlift no longer makes sense. `finisher`: bodyweight, to end on.
+- `why`: the reason shown under each one, 34 characters at most.
+- `recommendFor()` skips what the day already has and moves a repeat of the same
+  motion down a few places (`REPEAT_DROP`), so a pushdown follows a press but a
+  second pushdown does not.
+- **A built day is made of these too.** `drawDay` draws from the top four for
+  each place, higher ranks more often (`RANK_STEP`), and `buildWorkout` draws
+  again until every position holds a top choice for where it ended up. With an
+  equipment filter the equipment comes first. Before this, a back day could open
+  on a ball back extension. This part was Claude's decision.
+
+**How strong the evidence is.** Read honestly before changing an order, and
+never write "proven best" in the app. Growth studies support a few choices
+firmly; the order inside a top four is mostly what champions and evidence-based
+coaches do, plus judgement. Papers were read as abstracts, champions' routines
+as press write-ups of single sessions.
+
+| Choice | Rests on |
+|---|---|
+| Leg extension follows the squat or press | Growth (MRI): front thigh +13% vs +1% for leg press, https://europepmc.org/article/MED/41630124 |
+| Seated over lying leg curl | Growth (MRI): +14% vs +9%, https://europepmc.org/article/MED/33009197 |
+| Standing over seated calf raise | Growth (MRI), https://www.frontiersin.org/articles/10.3389/fphys.2023.1272106/full |
+| Hip thrust for glutes | Growth (MRI): equal to squats, less thigh, https://pmc.ncbi.nlm.nih.gov/articles/PMC10593473/ |
+| Overhead extension leads after a press | Growth (MRI): +20% vs +14%, https://europepmc.org/article/MED/35819335 |
+| Incline work for the upper chest | Growth, https://europepmc.org/article/MED/32922646 |
+| Flys are real work, not decoration | Growth, https://europepmc.org/article/MED/43044059 |
+| Cable and dumbbell lateral raises tie | Growth, https://europepmc.org/article/MED/40692697 |
+| Preacher and incline curls complement each other | Growth (MRI), https://europepmc.org/article/MED/42829982 |
+| Machines count as much as free weights | Meta-analysis, https://europepmc.org/article/MED/37582807 |
+| Compounds first | Strength and practicality only: order does not change growth, https://europepmc.org/article/MED/32077380 |
+| Lats, upper back | Muscle activity, https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/ and champions' practice |
+| Rear delts | Muscle activity, https://europepmc.org/article/MED/24947920 |
+| Back extension late in the day | Muscle activity, https://europepmc.org/article/MED/33948095 |
+| Abs | "Lower" and "upper" moves grew the abs alike, https://repositorio.ufmg.br/handle/1843/80572 |
+| Side abs, traps, forearms, front delts, lower chest | No growth study found: practice, coaches, judgement |
+
+Champions' first exercises (Lunsford, Dauda, Choopan, Bumstead, Ramon Dino,
+Cutler, Coleman, Heath): most open back with a pulldown or pullover and only
+Coleman with a deadlift, which is why the lower back opens a day only about half
+the time. For side abs the cable twists sit above the weighted side bend because
+Yates avoided weighted side work for the sake of his waist.
 
 Saved workouts are left alone — an in-progress day built by an older version
 keeps its shape until the user hits Rebuild or Clear, rather than being
@@ -282,11 +330,16 @@ Dark green, one light typeface (Jost, self-hosted), hairlines instead of cards,
 gold only for what is active. The owner chose this ("Evergreen") from three
 candidates in December 2026, after finding the earlier design generic.
 
-- **Photographs are black and white, set in one place** (`--grade` in
-  `css/app.css`). They come from several gyms with loud red walls. A green tint
-  over them was tried and the owner disliked it; do not tint them again.
-- Upright photographs (13 exercises) get the class `tall` on load and are shown
-  whole. Filling the frame cut off the lifters' heads.
+- **Photographs are black and white and lit for the lifter.** They come from
+  several dark gyms with loud walls. A green tint was tried and the owner
+  disliked it; do not tint them again. Plain black and white was too dark to
+  read in the thumbnails (his words, December 27, 2026: "not very clear").
+  `tools/photos/relight.py` finds the person, exposes the photo for them and
+  keeps the gym darker and calmer. The result is baked into `img/lift/`, so the
+  CSS has no filter. Every new photo must go through it.
+- **Thumbnails zoom in on the lifter** with `js/focus.js`; the big photo never
+  does. Upright photographs sit whole on a 3:2 frame with their own blurred gym
+  at the sides, because filling the frame cut off heads.
 - No capitalised labels above headings, no pills, no bordered cards.
 - Dark is the default, not the phone's setting, because dark is what was
   chosen. The switch on the home screen offers dark, light and auto.
@@ -303,21 +356,23 @@ css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
 js/picker.js          the sheet of all options for one position of a day
+js/focus.js           where the lifter is in each photo, for the thumbnails
 js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
-js/data/<group>.js    six groups, 220 exercises, 10+ per region:
-                        back 45 (lats, upper back, lower back, rear delts)
-                        chest 30 (mid, upper, lower)
+js/data/<group>.js    six groups, 233 exercises, 10+ per region:
+                        back 46 (lats, upper back, lower back, rear delts)
+                        chest 31 (mid, upper, lower)
                         shoulders 33 (front delts, side delts, traps)
-                        arms 33 (biceps, triceps, forearms)
-                        legs 45 (quads, hamstrings, glutes, calves)
-                        core 34 (lower abs, upper abs, obliques)
+                        arms 39 (biceps, triceps, forearms)
+                        legs 49 (quads, hamstrings, glutes, calves)
+                        core 35 (lower abs, upper abs, obliques)
 fonts/                Jost (SIL Open Font License), self-hosted for offline use
-img/demo/             demonstration photos (public domain, 720px), <id>-0/-1.jpg
+img/lift/             demonstration photos (public domain, relit), <id>-0/-1.jpg
 manifest.webmanifest  PWA manifest (app name, icons, standalone display)
 icons/                generated PNG icons (see tools-make-icons.mjs below)
 tools/validate.mjs    curation-rule checker — run after any data change
 tools/test-builder.mjs day-builder checker — run after any generator change
+tools/photos/         relights new photos and finds the lifter (macOS only)
 tools-make-icons.mjs  `node tools-make-icons.mjs icons` — regenerates the PNGs
 .claude/launch.json   dev-server config (`npx serve -l 4173 .`) for editor tooling
 sw.js                 service worker; SHELL precaches every shipped file
@@ -353,7 +408,8 @@ in this repo — `tools/validate.mjs` is the durable half. To extend the data,
 replicate the same checks: validate each pick's dataset-declared
 `primaryMuscles` against the region you are putting it in, confirm the id is
 not already used anywhere in `js/data/`, then download the photo pair. Resize
-new photos with `sips -s formatOptions normal --resampleWidth 720 <file> --out <file>`.
+new photos with `sips -s formatOptions normal --resampleWidth 720 <file> --out <file>`,
+then run them through `tools/photos/relight.py`.
 
 ## What the source cannot give us
 
@@ -372,6 +428,7 @@ closed without a second source. Recorded so nobody audits this again:
   the handstand push-up.
 - **No cable work for quads, hamstrings or calves**, no machine forearm work,
   no bodyweight calf raise.
+- **No machine lateral raise**, though several champions open shoulders with one.
 - **No Pendlay row, seal row or Meadows row.**
 - **An adductors region is not viable** — two usable entries against a floor of
   ten. Neck is the same (eight, mostly not strength), as the old note said.
@@ -396,7 +453,7 @@ display names must follow the no-Latin rule.
 
 1. Copy `js/data/back.js` to `js/data/<group>.js`; same exports (`group`,
    `exercises`, `byId`, `demo`). `group` needs `id`, `name`, `tagline`,
-   `regions` and `volume` — `tagline` is rendered into the group hero, so
+   `regions`, `volume` and `best` (see "What gets recommended") — `tagline` is rendered into the group hero, so
    omitting it prints "undefined" there.
 
    `regions` is the order a day is *performed* in. `volume` is a weight per
@@ -420,7 +477,7 @@ display names must follow the no-Latin rule.
 2. Pick exercises from free-exercise-db, filtering by `primaryMuscles` and
    preferring `category === 'strength'` so stretches do not sneak in. Browse
    `dist/exercises.json` in that repo for ids, then download both frames to
-   `img/demo/<your-id>-{0,1}.jpg` from
+   `img/lift/<your-id>-{0,1}.jpg` from
    `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/<Their_Id>/{0,1}.jpg`.
 
    **The database's muscle vocabulary is coarser than this app's regions.** It
@@ -450,7 +507,7 @@ display names must follow the no-Latin rule.
 4. Register the group in `REGISTRY` at the top of `js/app.js`. The full shape
    is required — omit `ready` or `load` and the tile is dead:
    ```js
-   { id: 'legs', name: 'Legs', ready: true, count: 45,
+   { id: 'legs', name: 'Legs', ready: true, count: 49,
      load: () => import('./data/legs.js') }
    ```
    `count` renders the home list without loading the data module; keep it

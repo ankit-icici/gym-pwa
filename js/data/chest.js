@@ -19,10 +19,82 @@ export const group = {
    * so it needs the least direct volume.
    */
   volume: { mid_chest: 3, upper_chest: 3, lower_chest: 2 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    mid_chest: {
+      first: [
+        "barbell-bench-press", "machine-chest-press", "dumbbell-bench-press",
+        "smith-machine-bench-press", "push-up", "wide-push-up",
+      ],
+      next: [
+        "pec-deck-fly", "flat-cable-fly", "dumbbell-fly", "cable-crossover",
+        "machine-chest-press", "push-up",
+      ],
+    },
+    upper_chest: {
+      first: [
+        "incline-dumbbell-press", "smith-incline-press", "incline-barbell-press",
+        "incline-machine-press", "neutral-grip-incline-press", "incline-cable-press",
+        "feet-elevated-push-up",
+      ],
+      next: [
+        "incline-cable-fly", "incline-dumbbell-fly", "low-to-high-cable-fly",
+        "incline-machine-press", "neutral-grip-incline-press", "incline-cable-press",
+      ],
+    },
+    lower_chest: {
+      first: [
+        "chest-dips", "decline-machine-press", "decline-dumbbell-press", "decline-barbell-press",
+        "smith-decline-press", "wide-grip-decline-press", "incline-push-up",
+      ],
+      next: [
+        "high-to-low-cable-fly", "decline-dumbbell-fly", "one-arm-cable-crossover",
+        "decline-machine-press", "chest-dips", "smith-decline-press",
+      ],
+    },
+    finisher: [
+      "feet-elevated-push-up", "push-up", "chest-dips", "wide-push-up", "incline-push-up",
+    ],
+    why: {
+      "barbell-bench-press": "Heavy, easy to progress",
+      "machine-chest-press": "Stable, so you can go all out",
+      "dumbbell-bench-press": "Deeper stretch than a bar",
+      "smith-machine-bench-press": "Fixed path, no spotter needed",
+      "push-up": "Works well close to failure",
+      "wide-push-up": "No kit needed, hard to load",
+      "pec-deck-fly": "Chest only, steady and simple",
+      "flat-cable-fly": "Steady pull through the stretch",
+      "dumbbell-fly": "Grew as much as presses in a study",
+      "cable-crossover": "Light finisher, hard squeeze",
+      "incline-dumbbell-press": "Deep stretch, arms move freely",
+      "smith-incline-press": "Steady path, load it heavy",
+      "incline-barbell-press": "Heavy, easy to progress",
+      "incline-machine-press": "Stable, so you can go all out",
+      "neutral-grip-incline-press": "Palms-in grip, may ease shoulders",
+      "incline-cable-press": "Constant pull, moderate loads",
+      "feet-elevated-push-up": "Upper-chest angle, no kit",
+      "incline-cable-fly": "Loads the upper chest stretched",
+      "incline-dumbbell-fly": "Big stretch after pressing",
+      "low-to-high-cable-fly": "Upward path, light on joints",
+      "chest-dips": "Deep stretch, add weight later",
+      "decline-machine-press": "Stable, easy to add weight",
+      "decline-dumbbell-press": "Each side works on its own",
+      "decline-barbell-press": "Heavy, but a shorter range",
+      "smith-decline-press": "Fixed path, no spotter needed",
+      "wide-grip-decline-press": "Wide-hand option, go lighter",
+      "incline-push-up": "Easy push-up for tired arms",
+      "high-to-low-cable-fly": "Downward path, chest does the work",
+      "decline-dumbbell-fly": "Stretch work after pressing",
+      "one-arm-cable-crossover": "One side at a time, long range",
+    },
+  },
 };
 
 export const exercises = [
-  /* ─────  MID CHEST  (10)  ───── */
+  /* ─────  MID CHEST  (11)  ───── */
   {
     id: "barbell-bench-press", name: "Barbell Bench Press",
     equipment: "Barbell", target: "mid_chest", pattern: "compound",
@@ -92,6 +164,13 @@ export const exercises = [
     secondary: ["abs", "shoulders", "triceps"],
     level: "Beginner", setsReps: "3 × as many as you can",
     cues: ["Hands well outside the shoulders", "More chest, less triceps", "Keep the hips level"],
+  },
+  {
+    id: "dumbbell-pullover", name: "Dumbbell Pullover",
+    equipment: "Dumbbell", target: "mid_chest", pattern: "isolation",
+    secondary: ["lats", "triceps"],
+    level: "Intermediate", setsReps: "3 × 10–12",
+    cues: ["Shoulders on the bench, hips low", "Soft bend in the elbows, kept fixed", "Lower behind the head until the chest stretches"],
   },
 
   /* ─────  UPPER CHEST  (10)  ───── */
@@ -240,7 +319,7 @@ export const exercises = [
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

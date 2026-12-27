@@ -19,10 +19,87 @@ export const group = {
    * Forearms are grip work: one slot closes the day.
    */
   volume: { biceps: 3, triceps: 3, forearms: 1 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    biceps: {
+      first: [
+        "preacher-curl", "incline-dumbbell-curl", "ez-bar-curl", "cable-curl", "machine-curl",
+        "barbell-curl", "dumbbell-curl",
+      ],
+      next: [
+        "incline-dumbbell-curl", "hammer-curl", "cable-curl", "machine-curl", "rope-hammer-curl",
+        "preacher-curl", "one-arm-dumbbell-preacher-curl", "concentration-curl",
+      ],
+    },
+    triceps: {
+      first: [
+        "close-grip-bench-press", "triceps-dips", "machine-dip", "smith-close-grip-press",
+        "close-grip-push-up", "bench-dips",
+      ],
+      next: [
+        "overhead-rope-extension", "skullcrusher", "cable-pushdown",
+        "overhead-dumbbell-extension", "rope-pushdown", "lying-dumbbell-extension",
+        "overhead-barbell-extension", "dumbbell-kickback",
+      ],
+    },
+    forearms: {
+      first: [
+        "behind-back-wrist-curl", "reverse-curl", "dumbbell-wrist-curl", "cable-wrist-curl",
+        "barbell-wrist-curl", "farmer-s-carry", "wrist-roller",
+      ],
+      next: [
+        "reverse-curl", "reverse-wrist-curl", "dumbbell-reverse-wrist-curl", "farmer-s-carry",
+        "wrist-roller", "finger-curls", "cable-wrist-curl",
+      ],
+    },
+    finisher: [
+      "triceps-dips", "close-grip-push-up", "bench-dips",
+    ],
+    why: {
+      "preacher-curl": "Hard at the bottom, no swinging",
+      "incline-dumbbell-curl": "Trains the biceps stretched",
+      "ez-bar-curl": "Heavy, easier on the wrists",
+      "cable-curl": "Even pull from start to finish",
+      "machine-curl": "Stable, so you can go all out",
+      "barbell-curl": "Heavy and simple to progress",
+      "dumbbell-curl": "Each arm works on its own",
+      "hammer-curl": "Adds the muscle under the biceps",
+      "rope-hammer-curl": "Hammer curl with steady tension",
+      "one-arm-dumbbell-preacher-curl": "Braced, one arm at a time",
+      "concentration-curl": "Strict, light, full focus",
+      "close-grip-bench-press": "Heavy, easy to progress",
+      "triceps-dips": "Add weight once it feels easy",
+      "machine-dip": "Dips with load you can adjust",
+      "smith-close-grip-press": "Fixed path, no spotter needed",
+      "close-grip-push-up": "No kit, good to failure",
+      "bench-dips": "Easier dip, can strain shoulders",
+      "overhead-rope-extension": "Overhead grew more than arms down",
+      "skullcrusher": "Loads the triceps in a stretch",
+      "cable-pushdown": "Easy to load week after week",
+      "overhead-dumbbell-extension": "Overhead stretch, one dumbbell",
+      "rope-pushdown": "Light on elbows, good for reps",
+      "lying-dumbbell-extension": "Each arm works on its own",
+      "overhead-barbell-extension": "Overhead stretch with a bar",
+      "dumbbell-kickback": "Little stretch, use as a burn-out",
+      "behind-back-wrist-curl": "Heaviest way to train the wrists",
+      "reverse-curl": "Trains the thick outer forearm",
+      "dumbbell-wrist-curl": "Each arm works on its own",
+      "cable-wrist-curl": "Steady pull, good for high reps",
+      "barbell-wrist-curl": "Forearms braced, strict reps",
+      "farmer-s-carry": "Heavy hold, grip gives out first",
+      "wrist-roller": "Works both sides of the forearm",
+      "reverse-wrist-curl": "Trains the back of the forearm",
+      "dumbbell-reverse-wrist-curl": "Back of the forearm, arm by arm",
+      "finger-curls": "Fingers and grip, long range",
+    },
+  },
 };
 
 export const exercises = [
-  /* ─────  BICEPS  (11)  ───── */
+  /* ─────  BICEPS  (13)  ───── */
   {
     id: "barbell-curl", name: "Barbell Curl",
     equipment: "Barbell", target: "biceps", pattern: "isolation",
@@ -100,8 +177,22 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × 12–15",
     cues: ["Elbows lined up with the pivot", "Full stretch, full squeeze", "No half reps as you tire"],
   },
+  {
+    id: "one-arm-dumbbell-preacher-curl", name: "One-Arm Dumbbell Preacher Curl",
+    equipment: "Dumbbell", target: "biceps", pattern: "isolation",
+    secondary: [],
+    level: "Beginner", setsReps: "3 × 10–12 each side",
+    cues: ["Back of the arm flat on the pad", "Lower slowly, almost to straight", "No shoulder lift to finish the rep"],
+  },
+  {
+    id: "cross-body-hammer-curl", name: "Cross-Body Hammer Curl",
+    equipment: "Dumbbell", target: "biceps", pattern: "isolation",
+    secondary: ["forearms"],
+    level: "Beginner", setsReps: "3 × 10–12 each side",
+    cues: ["Thumb up, curl towards the other shoulder", "Elbow stays by the ribs", "Lower under control"],
+  },
 
-  /* ─────  TRICEPS  (12)  ───── */
+  /* ─────  TRICEPS  (15)  ───── */
   {
     id: "close-grip-bench-press", name: "Close-Grip Bench Press",
     equipment: "Barbell", target: "triceps", pattern: "compound",
@@ -186,8 +277,29 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × 10–12",
     cues: ["Elbows track straight back", "Full lockout, controlled return", "Heavier than bodyweight dips allow"],
   },
+  {
+    id: "smith-close-grip-press", name: "Smith Close-Grip Press",
+    equipment: "Machine", target: "triceps", pattern: "compound",
+    secondary: ["chest", "shoulders"],
+    level: "Beginner", setsReps: "3–4 × 8–12",
+    cues: ["Hands just inside shoulder width", "Elbows close to the body", "Lower to the bottom of the chest"],
+  },
+  {
+    id: "close-grip-push-up", name: "Close-Grip Push-Up",
+    equipment: "Bodyweight", target: "triceps", pattern: "compound",
+    secondary: ["chest", "shoulders"],
+    level: "Intermediate", setsReps: "3 × as many as you can",
+    cues: ["Hands under the chest, close together", "Elbows brush the ribs", "Body in one straight line"],
+  },
+  {
+    id: "machine-triceps-extension", name: "Machine Triceps Extension",
+    equipment: "Machine", target: "triceps", pattern: "isolation",
+    secondary: [],
+    level: "Beginner", setsReps: "3 × 10–15",
+    cues: ["Upper arms stay flat on the pad", "Straighten fully and squeeze", "Slow return into the stretch"],
+  },
 
-  /* ─────  FOREARMS  (10)  ───── */
+  /* ─────  FOREARMS  (11)  ───── */
   {
     id: "barbell-wrist-curl", name: "Barbell Wrist Curl",
     equipment: "Barbell", target: "forearms", pattern: "isolation",
@@ -246,22 +358,29 @@ export const exercises = [
   },
   {
     id: "plate-pinch", name: "Plate Pinch",
-    equipment: "Bodyweight", target: "forearms", pattern: "isolation",
+    equipment: "Barbell", target: "forearms", pattern: "isolation",
     secondary: [],
     level: "Intermediate", setsReps: "3 × 30 s holds",
     cues: ["Pinch two plates smooth-side out", "Thumb strength you cannot fake", "Time the holds, beat them next week"],
   },
   {
     id: "wrist-roller", name: "Wrist Roller",
-    equipment: "Bodyweight", target: "forearms", pattern: "isolation",
+    equipment: "Barbell", target: "forearms", pattern: "isolation",
     secondary: ["shoulders"],
     level: "Beginner", setsReps: "3 rolls up + down",
     cues: ["Arms out, roll the weight up", "Both directions, no resting", "Cruel and effective"],
   },
+  {
+    id: "reverse-curl", name: "Reverse Curl",
+    equipment: "Barbell", target: "forearms", pattern: "isolation",
+    secondary: ["biceps"],
+    level: "Beginner", setsReps: "3 × 10–15",
+    cues: ["Palms down, wrists straight", "Elbows pinned to the sides", "Go lighter than a normal curl"],
+  },
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

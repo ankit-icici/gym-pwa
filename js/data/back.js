@@ -10,7 +10,7 @@
  *    equipment types among machine, cable, barbell, dumbbell and bodyweight.
  *
  * Demonstrations are photo pairs of real lifters (start + peak) in
- * img/demo/<id>-0.jpg and <id>-1.jpg, from the public-domain
+ * img/lift/<id>-0.jpg and <id>-1.jpg, from the public-domain
  * free-exercise-db. `regions` is PRIORITY ORDER: the workout generator walks
  * it (wrapping around for longer sessions), so priorities double up first.
  */
@@ -28,6 +28,100 @@ export const group = {
    * than volume.
    */
   volume: { lats: 3, rhomboids: 3, erectors: 1, rear_delts: 1 },
+  /*
+   * What is recommended for each muscle, best first. Researched, not derived: see
+   * "What gets recommended" in CLAUDE.md before changing an order.
+   */
+  best: {
+    lats: {
+      first: [
+        "wide-grip-lat-pulldown", "pull-up", "iso-lateral-machine-row", "v-bar-pulldown",
+        "weighted-pull-up", "chin-up", "one-arm-pulldown",
+      ],
+      next: [
+        "straight-arm-pulldown", "one-arm-pulldown", "iso-lateral-machine-row", "v-bar-pulldown",
+        "wide-grip-lat-pulldown", "chin-up", "close-grip-pulldown",
+      ],
+    },
+    rhomboids: {
+      first: [
+        "bent-over-barbell-row", "chest-supported-t-bar-row", "seated-cable-row",
+        "one-arm-dumbbell-row", "t-bar-row", "chest-supported-dumbbell-row", "smith-machine-row",
+      ],
+      next: [
+        "chest-supported-t-bar-row", "seated-cable-row", "machine-high-row",
+        "chest-supported-dumbbell-row", "one-arm-dumbbell-row", "one-arm-cable-row",
+        "inverted-row",
+      ],
+    },
+    erectors: {
+      first: [
+        "deadlift", "rack-pull", "good-morning", "deficit-deadlift", "stiff-leg-good-morning",
+        "seated-good-morning",
+      ],
+      next: [
+        "back-extension", "good-morning", "rack-pull", "seated-good-morning",
+        "ball-back-extension", "stiff-leg-good-morning", "floor-back-extension",
+      ],
+      late: [
+        "back-extension", "ball-back-extension", "rack-pull", "superman", "seated-good-morning",
+        "floor-back-extension",
+      ],
+    },
+    rear_delts: {
+      first: [
+        "reverse-machine-fly", "cable-rear-delt-fly", "bent-over-reverse-fly", "cable-face-pull",
+        "seated-rear-delt-raise", "head-supported-rear-delt-raise", "cable-rear-lateral",
+      ],
+      next: [
+        "cable-rear-delt-fly", "head-supported-rear-delt-raise", "reverse-machine-fly",
+        "cable-face-pull", "seated-rear-delt-raise", "cable-rear-lateral",
+        "bent-over-reverse-fly",
+      ],
+    },
+    finisher: [
+      "inverted-row", "chin-up", "pull-up", "v-bar-pull-up", "superman",
+    ],
+    why: {
+      "wide-grip-lat-pulldown": "Easy to load, long overhead reach",
+      "pull-up": "Trains the lats very hard",
+      "iso-lateral-machine-row": "Heavy pull, little back strain",
+      "v-bar-pulldown": "Neutral grip, easy on shoulders",
+      "weighted-pull-up": "For when 10 pull-ups feel easy",
+      "chin-up": "Works lats hard, biceps help",
+      "one-arm-pulldown": "Long stretch, one side at a time",
+      "straight-arm-pulldown": "Lats work without tired biceps",
+      "close-grip-pulldown": "Same lat work, stronger grip",
+      "bent-over-barbell-row": "Heavy, works the whole back",
+      "chest-supported-t-bar-row": "Heavy row, lower back rests",
+      "seated-cable-row": "Steady pull, simple to add weight",
+      "one-arm-dumbbell-row": "Bench support, long range",
+      "t-bar-row": "Heavy row for back thickness",
+      "chest-supported-dumbbell-row": "No swinging, lower back rests",
+      "smith-machine-row": "Fixed bar path, easy to load",
+      "machine-high-row": "Pulls from above, a new angle",
+      "one-arm-cable-row": "One side at a time, good stretch",
+      "inverted-row": "Low load on the lower back",
+      "deadlift": "Heaviest lift, best done fresh",
+      "rack-pull": "Heavy pull over a shorter range",
+      "good-morning": "Loads the lower back directly",
+      "deficit-deadlift": "Longer pull, for strong lifters",
+      "stiff-leg-good-morning": "Lower back plus hamstrings",
+      "seated-good-morning": "Lower back work, legs stay out",
+      "back-extension": "Good when tired, hold a plate",
+      "ball-back-extension": "Light, kind to a tired back",
+      "floor-back-extension": "Needs a partner to hold your legs",
+      "superman": "Floor option, no kit needed",
+      "reverse-machine-fly": "Hits rear delts more than rows do",
+      "cable-rear-delt-fly": "Steady tension, arms cross first",
+      "bent-over-reverse-fly": "A staple with champions",
+      "cable-face-pull": "Rear delts and upper back",
+      "seated-rear-delt-raise": "Seated, so less swinging",
+      "head-supported-rear-delt-raise": "Head on bench stops swinging",
+      "cable-rear-lateral": "One arm at a time, good stretch",
+      "v-bar-pull-up": "Close neutral grip",
+    },
+  },
 };
 
 export const exercises = [
@@ -117,7 +211,7 @@ export const exercises = [
     cues: ["Chest on the pad the whole set", "Drive the elbows down and back", "Slow on the way out"],
   },
 
-  /* ─────  UPPER BACK  (13)  ───── */
+  /* ─────  UPPER BACK  (14)  ───── */
   {
     id: "bent-over-barbell-row", name: "Bent-Over Barbell Row",
     equipment: "Barbell", target: "rhomboids", pattern: "compound",
@@ -209,8 +303,15 @@ export const exercises = [
     level: "Beginner", setsReps: "3 × as many as you can",
     cues: ["Body straight as a plank", "Pull the chest to the bar", "Walk the feet forward to make it harder"],
   },
+  {
+    id: "chest-supported-t-bar-row", name: "Chest-Supported T-Bar Row",
+    equipment: "Machine", target: "rhomboids", pattern: "compound",
+    secondary: ["lats", "biceps", "rear_delts"],
+    level: "Beginner", setsReps: "3–4 × 8–12",
+    cues: ["Chest stays on the pad all set", "Pull the elbows back, squeeze the blades", "Let the shoulders stretch forward at the bottom"],
+  },
 
-  /* ─────  LOWER BACK  (9)  ───── */
+  /* ─────  LOWER BACK  (10)  ───── */
   {
     id: "deadlift", name: "Deadlift",
     equipment: "Barbell", target: "erectors", pattern: "compound",
@@ -357,7 +458,7 @@ export const exercises = [
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
-export const demo = (id, frame) => `./img/demo/${id}-${frame}.jpg`;
+export const demo = (id, frame) => `./img/lift/${id}-${frame}.jpg`;
 
 /** Every exercise, keyed by id. */
 export const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));

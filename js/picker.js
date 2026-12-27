@@ -5,6 +5,7 @@
  */
 import { MUSCLES } from './anatomy.js';
 import { slotOptions } from './workout.js';
+import { focusOn } from './focus.js';
 
 /** Keep short hyphenated words whole, so a name never breaks as “Pull- / Up”. */
 export const tidy = (name) => name.replace(/\S+-\S+/g, (w) => (w.length < 11 ? `<span class="nb">${w}</span>` : w));
@@ -21,41 +22,46 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   document.body.appendChild(dlg);
 
-  const tile = ({ e, usedAt }) => {
+  const tile = ({ e, usedAt, why }) => {
     const chosen = items[at].id === e.id;
     const used = usedAt >= 0;
     return `<button class="opt ${chosen ? 'is-on' : ''}" data-opt="${e.id}" aria-pressed="${chosen}" ${used ? 'disabled' : ''}>
-      <span class="ph opt-ph"><img src="${demo(e.id, 0)}" alt="" decoding="async"><img class="f1" src="${demo(e.id, 1)}" alt="" decoding="async">
+      <span class="ph opt-ph" ${focusOn(e.id)}><img src="${demo(e.id, 0)}" alt="" decoding="async"><img class="f1" src="${demo(e.id, 1)}" alt="" decoding="async">
         <span class="opt-tick">${icon('check')}</span></span>
       <span class="opt-name">${tidy(e.name)}</span>
-      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : e.equipment}</span>
+      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : `${e.equipment}${why ? `. ${tidy(why)}` : ''}`}</span>
     </button>`;
   };
 
+  const num = (i) => (items[i].finisher ? '+1' : i + 1);
+  /* Why these are on top: a position's place in the day decides it. */
+  const REASON = {
+    first: () => 'to start this muscle',
+    next: (after) => `to follow no. ${after + 1}`,
+    late: () => 'this late in the day',
+    finisher: () => 'to finish the day',
+  };
+
+  dlg.innerHTML = `
+    <div class="sheet-top"><div><h2 id="sheet-title"></h2><p></p></div>
+      <button class="sheet-done" data-shut>Done</button></div>
+    <div class="sheet-body"></div>
+    <div class="pos" role="group" aria-label="Position in your day">
+      ${items.map((x, i) => `<button class="pos-btn" data-pos="${i}" aria-label="Position ${x.finisher ? 'plus one' : i + 1}">${num(i)}</button>`).join('')}
+    </div>`;
+  const body = dlg.querySelector('.sheet-body');
+
   const draw = () => {
-    const it = items[at];
-    const cur = byId[it.id];
     const groups = slotOptions(mod, items, at);
     const total = groups.reduce((n, g) => n + g.options.length, 0);
-    const what = it.finisher ? 'Bodyweight finisher' : MUSCLES[cur.target].name;
-    // Few options are shown larger, so the sheet is always well filled.
-    const pairs = total < (window.innerHeight > 740 ? 9 : 7);
-    dlg.style.setProperty('--cols', total < 5 ? 1 : pairs ? 2 : 3);
-    dlg.dataset.fit = total < 3 ? 'large' : total < 5 ? 'list' : pairs ? 'pairs' : 'grid';
-    dlg.innerHTML = `
-      <div class="sheet-top">
-        <div><h2 id="sheet-title">${what}</h2>
-          <p>Position ${it.finisher ? '+1' : at + 1}, ${total} options</p></div>
-        <button class="sheet-done" data-shut>Done</button>
-      </div>
-      <div class="sheet-body">
-        ${groups.map((g) => `
-          <h3 class="opt-head">${g.label}</h3>
-          <div class="opts">${g.options.map(tile).join('')}</div>`).join('')}
-      </div>
-      <div class="pos" role="group" aria-label="Position in your day">
-        ${items.map((x, i) => `<button class="pos-btn" data-pos="${i}" aria-pressed="${i === at}" aria-label="Position ${x.finisher ? 'plus one' : i + 1}">${x.finisher ? '+1' : i + 1}</button>`).join('')}
-      </div>`;
+    dlg.querySelector('h2').textContent = items[at].finisher ? 'Bodyweight finisher' : MUSCLES[byId[items[at].id].target].name;
+    dlg.querySelector('.sheet-top p').textContent = `Position ${num(at)}, ${total} options`;
+    dlg.dataset.fit = total < 4 ? 'large' : total < 7 ? 'roomy' : 'grid';
+    body.innerHTML = groups.map((g) => `
+      <h3 class="opt-head">${g.label}${g.role ? ` <span>${REASON[g.role](g.after)}</span>` : ''}</h3>
+      <div class="opts ${g.role ? 'is-top' : ''}">${g.options.map(tile).join('')}</div>`).join('');
+    body.scrollTop = 0;
+    for (const b of dlg.querySelectorAll('[data-pos]')) b.setAttribute('aria-pressed', +b.dataset.pos === at);
   };
 
   // The browser reports a closed dialog a moment late, by which time another
@@ -78,7 +84,6 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
     if (pos) {
       at = +pos.dataset.pos;
       draw();
-      dlg.querySelector(`[data-pos="${at}"]`).focus({ preventScroll: true });
       return;
     }
     const opt = ev.target.closest('[data-opt]');

@@ -11,6 +11,7 @@
 import { readdir, readFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { leadsWithCompound } from '../js/workout.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIN_PER_REGION = 10;
@@ -25,7 +26,7 @@ const problems = [];
 const note = (msg) => problems.push(msg);
 
 const groupFiles = (await readdir(path.join(ROOT, 'js/data'))).filter((f) => f.endsWith('.js'));
-const photos = new Set(await readdir(path.join(ROOT, 'img/demo')));
+const photos = new Set(await readdir(path.join(ROOT, 'img/lift')));
 
 const seenIds = new Map();      // exercise id -> group it appeared in
 const seenNames = new Map();    // display name -> group
@@ -58,7 +59,7 @@ for (const file of groupFiles) {
 
     // Rule: real photo demonstrations, both frames, named by convention.
     for (const frame of [0, 1]) {
-      if (!photos.has(`${e.id}-${frame}.jpg`)) note(`${gid}/${e.id}: missing img/demo/${e.id}-${frame}.jpg`);
+      if (!photos.has(`${e.id}-${frame}.jpg`)) note(`${gid}/${e.id}: missing img/lift/${e.id}-${frame}.jpg`);
     }
 
     // Rule: form cues only, no how-to step lists.
@@ -104,6 +105,41 @@ for (const file of groupFiles) {
   }
   for (const region of Object.keys(group.volume ?? {})) {
     if (!group.regions.includes(region)) note(`${gid}: group.volume has "${region}", which is not a region`);
+  }
+
+  /*
+   * Rule: every muscle has a researched ranking, so "Top recommended" can never
+   * be empty, name something that is not there, or put a fly where a press
+   * belongs. A finisher is always bodyweight, and every pick says why.
+   */
+  const ranked = [];
+  for (const region of group.regions) {
+    const lists = group.best?.[region];
+    if (!lists?.first || !lists.next) { note(`${gid}/${region}: group.best needs a first and a next list`); continue; }
+    for (const [role, ids] of Object.entries(lists)) {
+      if (new Set(ids).size !== ids.length) note(`${gid}/${region}: best.${role} repeats an exercise`);
+      if (ids.length < 5) note(`${gid}/${region}: best.${role} has only ${ids.length} — too few to always show four`);
+      for (const id of ids) {
+        ranked.push(id);
+        if (byId[id]?.target !== region) note(`${gid}/${region}: best.${role} lists "${id}", which is not one of its exercises`);
+        else if (role === 'first' && leadsWithCompound(region, exercises) && byId[id].pattern !== 'compound') {
+          note(`${gid}/${region}: best.first lists "${id}", but this muscle opens with a compound`);
+        }
+      }
+    }
+  }
+  for (const id of group.best?.finisher ?? []) {
+    ranked.push(id);
+    if (byId[id]?.equipment !== 'Bodyweight') note(`${gid}: best.finisher lists "${id}", which is not bodyweight work`);
+  }
+  if ((group.best?.finisher ?? []).length < 2) note(`${gid}: best.finisher needs at least two`);
+  for (const id of new Set(ranked)) {
+    const why = group.best.why?.[id];
+    if (!why) note(`${gid}: "${id}" is recommended without a reason in best.why`);
+    else if (why.length > 34) note(`${gid}: the reason for "${id}" is ${why.length} characters — keep it to 34`);
+  }
+  for (const id of Object.keys(group.best?.why ?? {})) {
+    if (!ranked.includes(id)) note(`${gid}: best.why explains "${id}", which is not recommended anywhere`);
   }
 
   // Rule: at least ten exercises per region, with a mix of equipment.
@@ -159,7 +195,7 @@ const sw = await readFile(path.join(ROOT, 'sw.js'), 'utf8');
 const shell = new Set([...sw.matchAll(/'(\.\/[^']*)'/g)].map((m) => m[1]));
 
 const shipped = [];
-for (const dir of ['', 'css', 'js', 'js/data', 'icons', 'fonts', 'img/demo']) {
+for (const dir of ['', 'css', 'js', 'js/data', 'icons', 'fonts', 'img/lift']) {
   for (const f of await readdir(path.join(ROOT, dir || '.'), { withFileTypes: true })) {
     if (!f.isFile()) continue;
     if (/\.(html|css|js|png|jpg|woff2|webmanifest)$/.test(f.name)) {
@@ -181,7 +217,7 @@ for (const f of shell) {
 /* Photos with no exercise pointing at them are dead weight in the cache. */
 for (const p of photos) {
   const id = p.replace(/-[01]\.jpg$/, '');
-  if (!seenIds.has(id)) note(`img/demo/${p} belongs to no exercise`);
+  if (!seenIds.has(id)) note(`img/lift/${p} belongs to no exercise`);
 }
 
 /* Fields the UI reads must exist on the data. A rename that misses one shows
