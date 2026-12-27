@@ -524,13 +524,13 @@ const SHELL = [
    already saved is reused: an update costs a few KB, not 19 MB. Everything else
    is fetched past the HTTP cache (`cache: 'reload'`), because GitHub Pages
    serves with max-age=600 and half-old, half-new modules break in odd ways. */
-async function save(cache, url) {
+async function save(cache, url, signal) {
   if (url.includes('/img/')) {
     if (await cache.match(url)) return;
     const had = await caches.match(url);
     if (had) { await cache.put(url, had); return; }
   }
-  const res = await fetch(new Request(url, { cache: 'reload' }));
+  const res = await fetch(new Request(url, { cache: 'reload', signal }));
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   await cache.put(url, res);
 }
@@ -574,10 +574,16 @@ self.addEventListener('activate', (e) => {
    asks for a check, and whatever is missing is fetched again. Only while the
    server still has this very version, or files of two versions would mix; when
    it has a newer one, that installs whole by itself. */
-const isCurrent = async () => {
-  const res = await fetch(new Request('./sw.js', { cache: 'reload' }));
-  return res.ok && (await res.text()).includes(`const CACHE = '${CACHE}';`);
+const LIMIT = 30000; // no answer by then counts as no signal
+const timed = async (work) => {
+  const giveUp = new AbortController();
+  const timer = setTimeout(() => giveUp.abort(), LIMIT);
+  try { return await work(giveUp.signal); } finally { clearTimeout(timer); }
 };
+const isCurrent = () => timed(async (signal) => {
+  const res = await fetch(new Request('./sw.js', { cache: 'reload', signal }));
+  return res.ok && (await res.text()).includes(`const CACHE = '${CACHE}';`);
+});
 
 async function restore() {
   const cache = await caches.open(CACHE);
@@ -585,21 +591,34 @@ async function restore() {
   const lost = SHELL.filter((url) => !have.has(new URL(url, self.registration.scope).href));
   if (!lost.length || !(await isCurrent())) return;
   // Code is kept only once all of it is here and still this version.
-  const code = await Promise.all(lost.filter((url) => !url.includes('/img/')).map(async (url) => {
-    const res = await fetch(new Request(url, { cache: 'reload' }));
+  const code = await timed((signal) => Promise.all(lost.filter((url) => !url.includes('/img/')).map(async (url) => {
+    const res = await fetch(new Request(url, { cache: 'reload', signal }));
     if (!res.ok) throw new Error(`${res.status} ${url}`);
     return [url, new Response(await res.blob(), { headers: { 'content-type': res.headers.get('content-type') ?? '' } })];
-  }));
+  })));
   if (!(await isCurrent())) return;
   await Promise.all(code.map(([url, res]) => cache.put(url, res)));
-  // A photograph never changes under its name, so each one counts by itself.
-  await Promise.allSettled(lost.filter((url) => url.includes('/img/')).map((url) => save(cache, url)));
+  // A photograph never changes under its name, so each one counts by itself. A
+  // newer version cannot take over while this runs, so it stops for one.
+  const photos = lost.filter((url) => url.includes('/img/'));
+  const newer = () => self.registration.installing || self.registration.waiting;
+  await Promise.all(Array.from({ length: 12 }, async () => {
+    while (photos.length && !newer()) {
+      const url = photos.shift();
+      await timed((signal) => save(cache, url, signal)).catch(() => {});
+    }
+  }));
 }
 
 let restoring = null;
+let again = false;
 self.addEventListener('message', (e) => {
   if (e.data !== 'check') return;
-  restoring ??= restore().catch(() => {}).finally(() => { restoring = null; });
+  again = true; // also when one is running: the copy may have been lost since
+  restoring ??= (async () => {
+    while (again) { again = false; await restore().catch(() => {}); }
+    restoring = null;
+  })();
   e.waitUntil(restoring);
 });
 
