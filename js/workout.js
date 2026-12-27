@@ -505,7 +505,7 @@ function slotOptions(mod, items, i) {
     .filter(({ e, usedAt }) => usedAt !== i
       && (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === cur.target));
   return [
-    { label: 'Top recommended', role, after, options: top.map((e) => ({ e, usedAt: -1, why: group.best.why[e.id] })) },
+    { label: 'Top recommended', role, after, options: top.map((e) => ({ e, usedAt: -1 })) },
     { label: 'Others', options: [...rest.map((e) => ({ e, usedAt: -1 })), ...used] },
   ].filter((g) => g.options.length);
 }

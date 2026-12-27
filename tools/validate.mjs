@@ -110,9 +110,8 @@ for (const file of groupFiles) {
   /*
    * Rule: every muscle has a researched ranking, so "Top recommended" can never
    * be empty, name something that is not there, or put a fly where a press
-   * belongs. A finisher is always bodyweight, and every pick says why.
+   * belongs. A finisher is always bodyweight.
    */
-  const ranked = [];
   for (const region of group.regions) {
     const lists = group.best?.[region];
     if (!lists?.first || !lists.next) { note(`${gid}/${region}: group.best needs a first and a next list`); continue; }
@@ -120,7 +119,6 @@ for (const file of groupFiles) {
       if (new Set(ids).size !== ids.length) note(`${gid}/${region}: best.${role} repeats an exercise`);
       if (ids.length < 5) note(`${gid}/${region}: best.${role} has only ${ids.length} — too few to always show four`);
       for (const id of ids) {
-        ranked.push(id);
         if (byId[id]?.target !== region) note(`${gid}/${region}: best.${role} lists "${id}", which is not one of its exercises`);
         else if (role === 'first' && leadsWithCompound(region, exercises) && byId[id].pattern !== 'compound') {
           note(`${gid}/${region}: best.first lists "${id}", but this muscle opens with a compound`);
@@ -129,18 +127,9 @@ for (const file of groupFiles) {
     }
   }
   for (const id of group.best?.finisher ?? []) {
-    ranked.push(id);
     if (byId[id]?.equipment !== 'Bodyweight') note(`${gid}: best.finisher lists "${id}", which is not bodyweight work`);
   }
   if ((group.best?.finisher ?? []).length < 2) note(`${gid}: best.finisher needs at least two`);
-  for (const id of new Set(ranked)) {
-    const why = group.best.why?.[id];
-    if (!why) note(`${gid}: "${id}" is recommended without a reason in best.why`);
-    else if (why.length > 34) note(`${gid}: the reason for "${id}" is ${why.length} characters — keep it to 34`);
-  }
-  for (const id of Object.keys(group.best?.why ?? {})) {
-    if (!ranked.includes(id)) note(`${gid}: best.why explains "${id}", which is not recommended anywhere`);
-  }
 
   // Rule: at least ten exercises per region, with a mix of equipment.
   for (const region of group.regions) {

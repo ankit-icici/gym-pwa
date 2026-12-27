@@ -156,10 +156,10 @@ dialog { color: var(--text); border: 0; }
 .opts + .opt-head { margin-top: 20px; }
 .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
 .is-top { grid-template-columns: repeat(2, 1fr); gap: 12px 10px; }
-.is-top .opt-name { font-size: 17px; } .is-top .opt-kit { font-size: 14px; margin-top: 1px; text-wrap: balance; }
+.is-top .opt-name { font-size: 17px; } .is-top .opt-kit { font-size: 14px; margin-top: 1px; }
 /* Short lists are shown larger, so the sheet is always well filled. */
 [data-fit="roomy"] .opts { grid-template-columns: repeat(2, 1fr); } [data-fit="large"] .opts { grid-template-columns: 1fr; gap: 24px; }
-@media (min-height: 741px) { [data-fit="roomy"] .opt-ph { aspect-ratio: 4 / 3; } }
+@media (min-height: 741px) { [data-fit="roomy"] .opt-ph { aspect-ratio: 5 / 4; } }
 @media (min-width: 640px) { .opts { grid-template-columns: repeat(5, 1fr); } .is-top, .sheet[data-fit] .is-top { grid-template-columns: repeat(4, 1fr); } }
 .opt { display: grid; align-content: start; }
 .opt-ph { border-radius: var(--r); transition: box-shadow .25s; margin-bottom: 5px; } .opt .f1 { animation: none; }

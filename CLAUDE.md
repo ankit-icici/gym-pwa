@@ -259,7 +259,9 @@ everything that can go there (`js/picker.js`, fed by `slotOptions`). The owner
 asked for all the options together, and on December 27, 2026 for the top 3–4 for
 that position first and the rest as others. So:
 
-- **Top recommended** shows up to four, each with a short reason. **Others** is
+- **Top recommended** shows up to four. A tile says only the name and the
+  equipment: a line of reasoning under each was tried and the owner did not want
+  it. **Others** is
   everything else; nothing is left out. An exercise already used elsewhere in
   the day is dimmed with its number, last, and never takes a recommended place.
 - Taps in the first 350 ms are ignored, so a double tap cannot choose.
@@ -274,7 +276,6 @@ not be random". So the ranking is authored data, `group.best` in each
 - `first`: for the first exercise of a muscle in the day. `next`: for once the
   muscle is already worked. `late` (lower back only): for the fourth position on,
   when a heavy deadlift no longer makes sense. `finisher`: bodyweight, to end on.
-- `why`: the reason shown under each one, 34 characters at most.
 - `recommendFor()` skips what the day already has and moves a repeat of the same
   motion down a few places (`REPEAT_DROP`), so a pushdown follows a press but a
   second pushdown does not.

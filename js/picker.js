@@ -22,14 +22,14 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
   dlg.setAttribute('aria-labelledby', 'sheet-title');
   document.body.appendChild(dlg);
 
-  const tile = ({ e, usedAt, why }) => {
+  const tile = ({ e, usedAt }) => {
     const chosen = items[at].id === e.id;
     const used = usedAt >= 0;
     return `<button class="opt ${chosen ? 'is-on' : ''}" data-opt="${e.id}" aria-pressed="${chosen}" ${used ? 'disabled' : ''}>
       <span class="ph opt-ph" ${focusOn(e.id)}><img src="${demo(e.id, 0)}" alt="" decoding="async"><img class="f1" src="${demo(e.id, 1)}" alt="" decoding="async">
         <span class="opt-tick">${icon('check')}</span></span>
       <span class="opt-name">${tidy(e.name)}</span>
-      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : `${e.equipment}${why ? `. ${tidy(why)}` : ''}`}</span>
+      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : e.equipment}</span>
     </button>`;
   };
 
