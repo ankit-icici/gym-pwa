@@ -141,6 +141,13 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
 - **Every day ends on a bodyweight movement**, on top of the chosen length —
   the user asked for it as a "+1", so it is not one of the N exercises and the
   length selector does not count it.
+- **Ask before a day is lost** (asked for on December 27, 2026, for Clear and
+  Rebuild). `askFirst()` in `js/app.js`. The exact triggers are Claude's
+  choice: Clear always asks; Rebuild asks once anything is ticked; Build, on
+  the group screen, asks when the day it would replace is part-finished.
+- **A day is saved under the phone's own date**, via `dateKey()` in
+  `js/workout.js`. Never `toISOString()`: it is UTC, so days built in India
+  before 5:30 am got yesterday's date. `test-builder.mjs` checks this.
 - **Compound or isolation is shown in the UI** — a tag on the exercise cards
   and workout slots, and a Type row on the exercise screen.
 

@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   buildWorkout, slotAlternatives, regionSequence, slotCounts, orderDay, repBucket,
-  leadsWithCompound,
+  leadsWithCompound, dateKey,
 } from '../js/workout.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -175,6 +175,23 @@ for (const mod of mods) {
   if (out.length !== picked.length || new Set(out).size !== picked.length) {
     note('orderDay changed the contents of a day rather than only its order');
   }
+}
+
+/* A day is saved under the phone's own date. In India the hours before 5:30 am
+   are still yesterday in UTC, which is how early days got the wrong date. */
+{
+  const tz = process.env.TZ;
+  process.env.TZ = 'Asia/Kolkata';
+  for (const [at, want] of [
+    ['2026-12-28T00:00:00+05:30', '2026-12-28'],
+    ['2026-12-28T05:29:00+05:30', '2026-12-28'],
+    ['2027-01-01T02:00:00+05:30', '2027-01-01'],
+    ['2026-12-28T23:59:00+05:30', '2026-12-28'],
+  ]) {
+    const got = dateKey(new Date(at));
+    if (got !== want) note(`dateKey: ${at} saved as ${got}, expected ${want}`);
+  }
+  if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
 }
 
 function loadOf(e) {

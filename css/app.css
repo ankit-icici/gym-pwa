@@ -391,6 +391,16 @@ main { padding: 8px 0 168px; }
 .empty .e-t { font-size: 16px; font-weight: 600; color: var(--text-2); }
 .empty .e-s { font-size: 14px; margin-top: 6px; }
 
+/* The question asked before a day is cleared or replaced */
+.ask { width: min(calc(100vw - 2 * var(--pad)), 400px); padding: 0; border: 1px solid var(--line);
+  border-radius: var(--r-xl); background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.ask::backdrop { background: rgba(10, 11, 13, .55); }
+.ask[open] { animation: rise .24s var(--ease) both; }
+.ask-in { padding: 24px 20px 20px; }
+.ask h2 { font-size: 20px; line-height: 1.25; font-weight: 680; letter-spacing: -.02em; }
+.ask p { margin: 8px 0 20px; font-size: 15px; color: var(--text-2); }
+.ask .btn { padding: 0 12px; }
+
 /* Sticky action bar at the bottom of the group screen */
 .dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;

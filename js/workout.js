@@ -7,7 +7,7 @@
  * keeps the training rules below enforceable rather than merely described.
  * Read "How a day is built" in CLAUDE.md alongside this file.
  *
- * app.js needs only buildWorkout and slotAlternatives; the rest is exported
+ * app.js needs only buildWorkout, slotAlternatives and dateKey; the rest is exported
  * for the test, which asserts on the pieces individually.
  */
 
@@ -392,9 +392,20 @@ function slotAlternatives(mod, items, i) {
   return scored.sort((a, b) => b[1] - a[1]).map(([e]) => e);
 }
 
+/**
+ * The date a day is saved under, YYYY-MM-DD, by the phone's own clock.
+ * Not toISOString(): that is UTC, so in India every day built before 5:30 am
+ * was saved under yesterday's date.
+ */
+function dateKey(d = new Date()) {
+  const two = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 export {
   buildWorkout,
   slotAlternatives,
+  dateKey,
   // Exported for tools/test-builder.mjs, not used by app.js:
   regionSequence,
   slotCounts,

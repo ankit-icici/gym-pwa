@@ -1,5 +1,5 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
-import { buildWorkout, slotAlternatives } from './workout.js';
+import { buildWorkout, slotAlternatives, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
 
 /* ============================================================
@@ -32,8 +32,6 @@ const store = {
   },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* quota or private mode */ } },
 };
-
-const todayKey = () => new Date().toISOString().slice(0, 10);
 
 /* ============================================================
    Theme — auto / light / dark, remembered between visits.
@@ -278,7 +276,7 @@ function screenHome() {
               <div class="thumb" style="display:grid;place-items:center">${ringSvg(done / w.items.length, 52)}</div>
               <div class="card-body">
                 <div class="card-name">${g.name} Day</div>
-                <div class="card-sub">${done} of ${w.items.length} done · saved ${w.date === todayKey() ? 'today' : w.date}</div>
+                <div class="card-sub">${done} of ${w.items.length} done · saved ${w.date === dateKey() ? 'today' : w.date}</div>
               </div>
               <span class="card-go">${svgIcon('chevron')}</span>
             </button>`;
@@ -470,7 +468,7 @@ async function screenWorkout(gid) {
   if (!w) {
     const filter = store.get(`gym.filter.${gid}`, 'All');
     w = {
-      date: todayKey(), filter,
+      date: dateKey(), filter,
       items: buildWorkout(mod, filter, lengthFor(mod)),
     };
     saveWorkout(gid, w);
@@ -564,9 +562,62 @@ function renderInstallHint() {
 }
 
 /* ============================================================
+   Asking before a day is lost.
+   Resolves true only when the user taps the confirm button. Escape, a tap
+   outside and the phone's back all mean "keep it".
+   ============================================================ */
+let asking = null;      // { settle } while a question is open
+let answeredAt = -1e9;  // so a double tap on an answer cannot hit the page behind
+
+function askFirst({ title, text, yes }) {
+  if (asking) return Promise.resolve(false);
+  const dlg = document.createElement('dialog');
+  if (!dlg.showModal) return Promise.resolve(confirm(`${title}\n\n${text}`)); // old iPhones
+  dlg.className = 'ask';
+  dlg.setAttribute('aria-labelledby', 'ask-title');
+  dlg.setAttribute('aria-describedby', 'ask-text');
+  dlg.innerHTML = `
+    <div class="ask-in">
+      <h2 id="ask-title">${title}</h2>
+      <p id="ask-text">${text}</p>
+      <div class="btn-row">
+        <button class="btn btn-ghost" data-ask="no">Keep it</button>
+        <button class="btn" data-ask="yes">${yes}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(dlg);
+  const openedAt = performance.now();
+  return new Promise((resolve) => {
+    // Settles at once rather than on the dialog's own close event, which can
+    // arrive late: until it did, the next tap on Clear or Rebuild was ignored.
+    const settle = (answer) => {
+      if (asking?.settle !== settle) return;
+      asking = null;
+      answeredAt = performance.now();
+      dlg.close();
+      dlg.remove();
+      resolve(answer);
+    };
+    asking = { settle };
+    dlg.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      // The second half of a double tap must not answer the question.
+      if (performance.now() - openedAt < 350) return;
+      const answer = ev.target.closest('[data-ask]')?.dataset.ask;
+      if (answer || ev.target === dlg) settle(answer === 'yes');
+    });
+    dlg.addEventListener('close', () => settle(false)); // Escape, Android back
+    dlg.showModal();
+  });
+}
+
+const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
+
+/* ============================================================
    Global event wiring
    ============================================================ */
 document.addEventListener('click', async (ev) => {
+  if (performance.now() - answeredAt < 350) return;
   const back = ev.target.closest('[data-back]');
   if (back) { goBack(back.dataset.back); return; }
 
@@ -605,8 +656,17 @@ document.addEventListener('click', async (ev) => {
     const gid = build.dataset.build;
     const mod = await loadGroup(gid);
     const filter = store.get(`gym.filter.${gid}`, 'All');
+    // A half-finished day is about to be replaced. A finished one is not worth
+    // asking about: building the next day is what comes after it.
+    const cur = loadWorkout(gid, mod.byId);
+    const ticked = doneCount(cur);
+    if (ticked && ticked < cur.items.length && !await askFirst({
+      title: `Start a new ${mod.group.name} Day?`,
+      text: `You have ticked ${ticked} of ${cur.items.length} in your current day. A new day replaces it, and your ticks are lost.`,
+      yes: 'Start new',
+    })) return;
     saveWorkout(gid, {
-      date: todayKey(), filter,
+      date: dateKey(), filter,
       items: buildWorkout(mod, filter, lengthFor(mod)),
     });
     go(`#/w/${gid}`);
@@ -643,10 +703,17 @@ document.addEventListener('click', async (ev) => {
   if (regen) {
     const gid = regen.dataset.regen;
     const mod = await loadGroup(gid);
-    const cur = loadWorkout(gid);
+    const cur = loadWorkout(gid, mod.byId);
     const filter = cur?.filter ?? 'All';
+    // With nothing ticked no progress is lost, so Rebuild stays one tap.
+    const ticked = doneCount(cur);
+    if (ticked && !await askFirst({
+      title: `Rebuild your ${mod.group.name} Day?`,
+      text: `You have ticked ${ticked} of ${cur.items.length}. New exercises replace this day, and your ticks are lost.`,
+      yes: 'Rebuild',
+    })) return;
     saveWorkout(gid, {
-      date: todayKey(), filter,
+      date: dateKey(), filter,
       items: buildWorkout(mod, filter, lengthFor(mod)),
     });
     releaseMedia();
@@ -656,10 +723,21 @@ document.addEventListener('click', async (ev) => {
 
   const clear = ev.target.closest('[data-clear]');
   if (clear) {
-    try { localStorage.removeItem(workoutKey(clear.dataset.clear)); } catch { /* ignore */ }
+    const gid = clear.dataset.clear;
+    const mod = await loadGroup(gid);
+    const cur = loadWorkout(gid, mod.byId);
+    const ticked = doneCount(cur);
+    if (cur && !await askFirst({
+      title: `Clear your ${mod.group.name} Day?`,
+      text: ticked
+        ? `You have ticked ${ticked} of ${cur.items.length}. This removes the day and your ticks for good.`
+        : `This removes the day and its ${cur.items.length} exercises.`,
+      yes: 'Clear',
+    })) return;
+    try { localStorage.removeItem(workoutKey(gid)); } catch { /* ignore */ }
     // The workout no longer exists, so leaving its entry in history would let
     // back land on a dead screen. Replace it rather than pushing.
-    goReplace(`#/g/${clear.dataset.clear}`);
+    goReplace(`#/g/${gid}`);
     return;
   }
 
@@ -697,6 +775,7 @@ addEventListener('scroll', () => {
    ============================================================ */
 async function render() {
   releaseMedia();
+  asking?.settle(false); // phone back while a question is open: keep the day
   const r = parseRoute();
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
