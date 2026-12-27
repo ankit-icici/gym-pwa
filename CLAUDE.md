@@ -26,12 +26,16 @@ GitHub Pages serves with `max-age=600`, so a just-pushed change can take up to
 10 minutes to reach a browser that has visited before. The service worker
 precaches with `cache: 'reload'`, so a `CACHE` bump always pulls fresh files —
 except photographs, which are copied from the previous version's cache so an
-update does not cost a phone 19 MB. **Replacing a photograph means giving it a
-new file name.** Installing is all or nothing: if any file fails, the old
+update does not cost a phone 19 MB. That goes for everything in `img/`.
+**Replacing a photograph means giving it a new file name.** Installing is all or nothing: if any file fails, the old
 version stays in charge and the next visit carries on.
 Once installed, a version answers only from its own cache and never mixes in
 newer files, so **without a `CACHE` bump a deploy never reaches phones that
-already have the app**. A new version shows on the second opening after a deploy.
+already have the app**. Once downloaded, an open app switches to the new version
+by itself (`switchVersion` in `js/app.js`), on the home screen only: at once if
+home has not been touched, else when the app is put away or home is opened
+again. Never reload any other screen. Pages up to v22 lack this, so `sw.js`
+reopens those once from its side, and the new page returns to where they were.
 
 The app is named **The Forge** (user-chosen). The name lives in index.html
 (title + apple-mobile-web-app-title), manifest.webmanifest (name/short_name)

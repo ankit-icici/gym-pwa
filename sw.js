@@ -1,8 +1,9 @@
 /* Service worker: precache every shipped file, then answer only from that
    copy — the app opens instantly and works with no signal in the gym basement.
-   A deploy installs in the background and shows on the next launch.
+   A deploy installs in the background; an open app then switches to it by
+   itself, only on the home screen (see the end of js/app.js).
    Bump CACHE whenever you ship changes. */
-const CACHE = 'gym-v22';
+const CACHE = 'gym-v23';
 const SHELL = [
   './',
   './index.html',
@@ -524,7 +525,7 @@ const SHELL = [
    is fetched past the HTTP cache (`cache: 'reload'`), because GitHub Pages
    serves with max-age=600 and half-old, half-new modules break in odd ways. */
 async function save(cache, url) {
-  if (url.includes('/img/lift/')) {
+  if (url.includes('/img/')) {
     if (await cache.match(url)) return;
     const had = await caches.match(url);
     if (had) { await cache.put(url, had); return; }
@@ -549,8 +550,22 @@ self.addEventListener('install', (e) => {
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(async (keys) => {
+        // Only its own: other apps on this address keep theirs in the same place.
+        await Promise.all(keys.filter((k) => /^gym-v/.test(k) && k !== CACHE).map((k) => caches.delete(k)));
+        await self.clients.claim();
+        // Pages up to v22 cannot switch by themselves, so they are reopened from
+        // here, and js/app.js goes back to the screen they were on. No page is
+        // waited for: it would wait for this. Drop both once no phone can still
+        // be on v22.
+        if (!keys.includes('gym-v21') && !keys.includes('gym-v22')) return;
+        for (const page of await self.clients.matchAll({ type: 'window' })) {
+          page.navigate(self.registration.scope + '?switched').then((next) => {
+            page.postMessage(''); // Chrome keeps the old page frozen for Back; this drops it
+            next?.postMessage('switched');
+          }).catch(() => {});
+        }
+      }),
   );
 });
 

@@ -244,6 +244,19 @@ function dayLabel(key) {
 }
 const progress = (w) => (doneCount(w) === w.items.length ? 'Finished' : `${doneCount(w)} of ${w.items.length} done`);
 
+/* Switching to a new version, on the home screen only: a day, a list or an
+   open question is never disturbed. Someone using home keeps it until they put
+   the app away or come back to home. */
+let newVersion = false;
+let homeTouched = false;
+for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { homeTouched = true; }, true);
+function switchVersion() {
+  if (!newVersion || document.body.dataset.screen !== 'home') return false;
+  newVersion = false;
+  location.reload();
+  return true;
+}
+
 let onStage = -1; // the group last looked at, so coming back finds it there
 
 function screenHome() {
@@ -252,6 +265,8 @@ function screenHome() {
     const w = loadWorkout(g.id);
     return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: w && { done: doneCount(w), total: w.items.length } };
   });
+  homeTouched = false;
+  if (switchVersion()) return;
   // The unfinished day touched last is on stage first. Every other saved day
   // shows under its own icon, one tap away.
   const live = groups.filter((g) => g.day && g.day.done < g.day.total).sort((x, y) => y.at - x.at || y.day.done - x.day.done)[0];
@@ -779,7 +794,14 @@ async function draw(top) {
 // (or a deep link) knows it has nothing to go back to.
 // A swipe back on a phone already animates, so ours stays out of its way.
 addEventListener('popstate', (ev) => render({ back: true, instant: ev.hasUAVisualTransition }));
-if (!history.state) history.replaceState({ depth: 0 }, '', location.hash || '#/');
+// Reopened by sw.js to leave v22 or older. Once it has dropped the old page,
+// going back loads the screen that page was on in this version. Browsers that
+// cannot tell where that was stay on home.
+if (location.search === '?switched') {
+  if (window.navigation?.currentEntry?.index > 0) navigator.serviceWorker.addEventListener('message', () => history.back(), { once: true });
+  else history.replaceState(null, '', location.pathname);
+}
+if (!history.state) history.replaceState({ depth: 0 }, '', location.pathname + (location.hash || '#/'));
 shownDepth = depth();
 render();
 
@@ -789,4 +811,22 @@ if ('serviceWorker' in navigator && location.hostname === 'localhost') {
   navigator.serviceWorker.getRegistrations().then((all) => all.forEach((r) => r.unregister()));
 } else if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+
+  // A new version has taken over: show it as soon as nothing can be disturbed.
+  // The very first install also takes over, but there is nothing to switch.
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    newVersion = had;
+    had = true;
+    if (!homeTouched || document.hidden) switchVersion();
+  });
+
+  // An installed app can stay open for days, so it asks again on return.
+  let asked = Date.now();
+  addEventListener('visibilitychange', () => {
+    if (document.hidden) { switchVersion(); return; }
+    if (Date.now() - asked < 36e5) return;
+    asked = Date.now();
+    navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
+  });
 }
