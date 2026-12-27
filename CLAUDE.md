@@ -55,8 +55,8 @@ on every back tap and a phone swipe-back bounced the user forward again.
 - Only a tapped photograph uses a view transition. The browser ignores taps on
   anything inside one, so putting whole screens in it swallowed quick taps.
 - In-page controls must never push history. Filters and the session-length
-  selector re-render via `render()` or in place; ticking, choosing an option
-  and rebuilding call `screenWorkout()` directly. The options sheet is a
+  selector re-render via `render()` or in place; ticking changes the row in
+  place; choosing an option and rebuilding call `screenWorkout()` directly. The options sheet is a
   `<dialog>`, not a route, and `draw()` closes it when the screen changes, so
   the phone's back button never leaves it hanging. Clearing a day is the one exception that touches
   history at all — it calls `goReplace()`, because the workout it was showing
@@ -472,7 +472,9 @@ Most changes can be checked without a browser at all — `js/workout.js` is pure
 and `tools/test-builder.mjs` drives it directly. Use the browser for the UI.
 
 Use `npx serve -l 4173 .` (what `.claude/launch.json` configures) — it sends
-no-cache headers, so edits show up on reload.
+no-cache headers, so edits show up on reload. The service worker is off on
+`localhost` for the same reason; open the server as `127.0.0.1:4173` to try
+offline use.
 
 **Do not check behaviour over `python3 -m http.server`.** It sends no cache
 headers at all, so the browser applies heuristic freshness to the ES modules

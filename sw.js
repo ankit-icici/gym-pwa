@@ -1,6 +1,6 @@
-/* Service worker: precache every shipped file, then serve from cache while
-   revalidating in the background — the app opens instantly and works with no
-   signal in the gym basement, and a deploy still lands on the next launch.
+/* Service worker: precache every shipped file, then answer only from that
+   copy — the app opens instantly and works with no signal in the gym basement.
+   A deploy installs in the background and shows on the next launch.
    Bump CACHE whenever you ship changes. */
 const CACHE = 'gym-v21';
 const SHELL = [
@@ -507,7 +507,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const wanted = req.mode === 'navigate' ? './index.html' : req;
+  const wanted = req.mode === 'navigate' ? './' : req; // some servers redirect index.html
   e.respondWith(
     caches.open(CACHE).then((c) => c.match(wanted)).then((hit) => hit || fetch(req)),
   );

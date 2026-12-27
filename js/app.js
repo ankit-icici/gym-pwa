@@ -790,6 +790,10 @@ if (!history.state) history.replaceState({ depth: 0 }, '', location.hash || '#/'
 shownDepth = depth();
 render();
 
-if ('serviceWorker' in navigator) {
+/* Not on localhost: there every edit has to show on reload. To try offline
+   use, open the same server as 127.0.0.1. */
+if ('serviceWorker' in navigator && location.hostname === 'localhost') {
+  navigator.serviceWorker.getRegistrations().then((all) => all.forEach((r) => r.unregister()));
+} else if ('serviceWorker' in navigator) {
   addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
