@@ -252,6 +252,9 @@ let homeTouched = false;
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { homeTouched = true; }, true);
 function switchVersion() {
   if (!newVersion || document.body.dataset.screen !== 'home') return false;
+  // Just after a deploy GitHub may answer old and new in turn: no flip-flop.
+  if (Math.abs(Date.now() - store.get('gym.switchedAt', 0)) < 3e5) return false;
+  store.set('gym.switchedAt', Date.now());
   newVersion = false;
   location.reload();
   return true;
