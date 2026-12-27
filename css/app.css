@@ -137,6 +137,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .act { position: absolute; inset: env(safe-area-inset-top) 0 0; width: 100%; max-width: 560px; margin: 0 auto; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
 .act.on { opacity: 1; visibility: visible; transition: opacity .7s; }
 .pic, .zoom { position: absolute; inset: 0; }
+.pic { bottom: 4px; } /* else, on screens of uneven density, a row of it shows under the veil */
 .pic { transform: translateX(calc(var(--way, 1) * 14%)) scale(1.08); transition: transform 1.3s var(--ease), translate .5s var(--ease); translate: var(--drag, 0) 0; } .act.on .pic { transform: none; }
 /* Faded sides, moving with the photograph, so no edge shows while it is dragged. */
 .pic { --sides: linear-gradient(90deg, transparent 4px, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 4px)); -webkit-mask: var(--sides); mask: var(--sides); }

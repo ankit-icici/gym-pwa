@@ -62,14 +62,27 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
   /* Photographs are fetched when a group is about to be shown, not all at once.
      None is drawn until all four are in: the name stands alone until then. */
   const ready = [];
-  const fill = (i) => ready[i] ??= (() => {
+  const fill = (i) => ready[i] ??= (async () => {
     const { id, name } = groups[i];
-    acts[i].innerHTML = `${layer(id, '')}<div class="word" aria-hidden="true"><b>${[...name].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('')}</b></div>${layer(id, 'm')}<div class="veil"></div>`;
-    return Promise.all([...acts[i].querySelectorAll('img')].map((im) => im.decode().catch(() => {}))).then(() => acts[i].classList.add('is-ready'));
+    if (!acts[i].firstChild) acts[i].innerHTML = `${layer(id, '')}<div class="word" aria-hidden="true"><b>${[...name].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('')}</b></div>${layer(id, 'm')}<div class="veil"></div>`;
+    const got = await Promise.all([...acts[i].querySelectorAll('img')].map((im) => {
+      if (im.complete && !im.naturalWidth) im.src = im.src; // failed before: ask again
+      return im.decode().then(() => true, () => im.naturalWidth > 0);
+    }));
+    if (got.every(Boolean)) { acts[i].classList.add('is-ready'); return true; }
+    ready[i] = undefined;
+    return false;
   })();
+  /* The group on show, then the next one. With no signal it keeps asking. */
+  let retry = 0;
+  const load = async () => {
+    clearTimeout(retry);
+    if (await fill(at)) fill((at + 1) % groups.length);
+    else if (scene.isConnected) { clearTimeout(retry); retry = setTimeout(load, 3000); }
+  };
   const show = (i, way = 1) => {
     at = i;
-    fill(i).then(() => fill((i + 1) % groups.length));
+    load();
     acts[i].style.setProperty('--way', way);
     acts[i].offsetWidth; // start from that side
     acts.forEach((a, k) => { if (k !== i) a.style.setProperty('--way', -way); a.classList.toggle('on', k === i); });
@@ -83,9 +96,9 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
   let playing = !still;
   const play = () => {
     timer = setTimeout(async () => {
-      await fill((at + 1) % groups.length);
+      const next = await fill((at + 1) % groups.length);
       if (!playing) return;
-      if (!document.hidden) { was = at; movedAt = performance.now(); step(1); }
+      if (next && !document.hidden) { was = at; movedAt = performance.now(); step(1); }
       play();
     }, HOLD);
   };
@@ -100,6 +113,7 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
   home.addEventListener('click', (e) => {
     if (!late) return;
     late = false;
+    if (!e.detail) return; // the keyboard: it means what is on screen
     if (e.target.closest('.rail')) { pickedAt = performance.now(); return; }
     if (swiped || !e.target.closest('.go-row, .scene')) return;
     e.stopPropagation();

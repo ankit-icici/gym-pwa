@@ -468,6 +468,7 @@ function renderInstallHint() {
   const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   // Chrome decides late: its place is kept, so the button above never moves.
   slot.classList.toggle('is-kept', 'onbeforeinstallprompt' in window);
+  slot.innerHTML = '';
   if (!deferredPrompt && !iOS) return;
 
   slot.innerHTML = `

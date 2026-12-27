@@ -363,7 +363,8 @@ candidates in December 2026, after finding the earlier design generic.
   on opening and stops at the first touch, so the button never changes under a
   thumb (a tap that lands just as it moved on goes to the group before); it
   does not play with an unfinished day, on coming back, or with reduced motion.
-  It waits for the next photographs, so weak signal never leaves it blank. The stage is dark in both themes, like the photographs.
+  It waits for the next photographs, and asks again for any that failed, so weak
+  or lost signal leaves the last group standing. The stage is dark in both themes, like the photographs.
   It must fit the phone without scrolling. `img/home/` comes from
   `tools/photos/stage.py`; never crop a head or let the lifter hide the name.
 - Every saved day must stay reachable: home opens on the unfinished one touched
