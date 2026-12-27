@@ -257,9 +257,9 @@ function screenHome() {
   const live = groups.filter((g) => g.day && g.day.done < g.day.total).sort((x, y) => y.at - x.at || y.day.done - x.day.done)[0];
   stopHome = mountHome(root, groups, {
     first: onStage >= 0 ? onStage : Math.max(0, groups.indexOf(live)),
-    // It plays through the groups on opening, but stays put for a day touched
-    // today and for anyone coming back to it.
-    still: reducedMotion.matches || onStage >= 0 || (live && dateKey(new Date(live.at)) === dateKey()),
+    // It plays through the groups on opening, but stays put for an unfinished
+    // day and for anyone coming back to it.
+    still: reducedMotion.matches || onStage >= 0 || !!live,
     chevron: svgIcon('chevron'),
     onShow: (i) => { onStage = i; },
   });
@@ -466,6 +466,8 @@ function renderInstallHint() {
   if (standalone || store.get('gym.installDismissed', false)) return;
 
   const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  // Chrome decides late: its place is kept, so the button above never moves.
+  slot.classList.toggle('is-kept', 'onbeforeinstallprompt' in window);
   if (!deferredPrompt && !iOS) return;
 
   slot.innerHTML = `

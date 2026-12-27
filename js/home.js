@@ -11,7 +11,7 @@ const STAGE = {
   chest:     { side: 'front', box: '76 190 560 560',  ems: 2.24, top: '17%',   tall: '94%' },
   shoulders: { side: 'front', box: '76 190 560 560',  ems: 3.99, top: '122px', tall: '92%' },
   arms:      { side: 'front', box: '56 250 600 600',  ems: 2.1, top: '21%',   tall: '80%' },
-  legs:      { side: 'back',  box: '796 640 580 580', ems: 1.85, top: '10%',   tall: '100%' },
+  legs:      { side: 'back',  box: '736 650 700 700', ems: 1.85, top: '10%',   tall: '100%' },
   core:      { side: 'front', box: '76 330 560 560',  ems: 1.97, top: '0%',    tall: '106%' },
 };
 const HOLD = 4600; // ms each group is on stage while it plays by itself
@@ -21,7 +21,8 @@ const layer = (id, cut) => `<div class="pic"><div class="zoom">${photo(id, 0, cu
 
 const icon = (id) => {
   const { side, box } = STAGE[id];
-  return `<svg viewBox="${box}" aria-hidden="true">${Object.entries(FIGURE[side]).map(([k, d]) => `<path class="${k === id ? 'is-it' : ''}" d="${d}"/>`).join('')}</svg>`;
+  const parts = Object.entries(FIGURE[side]).filter(([k]) => id !== 'legs' || k === 'legs' || !k);
+  return `<svg viewBox="${box}" aria-hidden="true">${parts.map(([k, d]) => `<path class="${k === id ? 'is-it' : ''}" d="${d}"/>`).join('')}</svg>`;
 };
 
 const short = ({ done, total }) => (done === total ? 'Finished' : `${done} of ${total}`);
@@ -40,7 +41,7 @@ const actions = ({ id, name, count, day }, chevron) => (day ? `
 export function mountHome(root, groups, { first = 0, still = false, chevron = '', onShow = () => {} }) {
   root.innerHTML = `
     <div class="home">
-      <div class="scene">${groups.map((g) => `<div class="act" style="--ems:${STAGE[g.id].ems};--top:${STAGE[g.id].top};--tall:${STAGE[g.id].tall}"></div>`).join('')}</div>
+      <div class="scene">${groups.map((g) => `<div class="act is-${g.id}" style="--ems:${STAGE[g.id].ems};--top:${STAGE[g.id].top};--tall:${STAGE[g.id].tall}"></div>`).join('')}</div>
       <div class="foot">
         <nav class="rail" aria-label="Muscle groups">${groups.map((g, i) => `
           <button data-act="${i}">${icon(g.id)}<span>${g.name}</span>${g.day ? `<small>${short(g.day)}</small>` : ''}</button>`).join('')}</nav>
@@ -54,31 +55,62 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
   const row = root.querySelector('.go-row');
   let at = first;
   let timer = 0;
+  let was = -1;        // the group the stage moved on from by itself
+  let movedAt = -1e9;  // and when
+  let pickedAt = -1e9; // when an icon was last tapped
 
-  /* Photographs are fetched when a group is about to be shown, not all at once. */
-  const fill = (i) => {
+  /* Photographs are fetched when a group is about to be shown, not all at once.
+     None is drawn until all four are in: the name stands alone until then. */
+  const ready = [];
+  const fill = (i) => ready[i] ??= (() => {
     const { id, name } = groups[i];
-    acts[i].innerHTML ||= `${layer(id, '')}<div class="word" aria-hidden="true"><b>${[...name].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('')}</b></div>${layer(id, 'm')}<div class="veil"></div>`;
-    return Promise.all([...acts[i].querySelectorAll('img')].map((im) => im.decode().catch(() => {})));
-  };
+    acts[i].innerHTML = `${layer(id, '')}<div class="word" aria-hidden="true"><b>${[...name].map((c, n) => `<i style="--n:${n}">${c}</i>`).join('')}</b></div>${layer(id, 'm')}<div class="veil"></div>`;
+    return Promise.all([...acts[i].querySelectorAll('img')].map((im) => im.decode().catch(() => {}))).then(() => acts[i].classList.add('is-ready'));
+  })();
   const show = (i, way = 1) => {
     at = i;
-    fill(i);
+    fill(i).then(() => fill((i + 1) % groups.length));
     acts[i].style.setProperty('--way', way);
     acts[i].offsetWidth; // start from that side
     acts.forEach((a, k) => { if (k !== i) a.style.setProperty('--way', -way); a.classList.toggle('on', k === i); });
     tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
     row.innerHTML = actions(groups[i], chevron);
     onShow(i);
-    fill((i + 1) % groups.length);
   };
   const step = (n) => show((at + n + groups.length) % groups.length, n);
-  const stop = () => clearInterval(timer);
 
-  /* Any touch hands the stage over: the button must never change under a thumb. */
-  root.firstElementChild.addEventListener('pointerdown', stop);
-  root.firstElementChild.addEventListener('focusin', stop);
-  tabs.forEach((b, i) => b.addEventListener('click', () => { if (i !== at) show(i, i > at ? 1 : -1); else row.firstElementChild.click(); }));
+  /* It moves on only once the next photographs are in, however weak the signal. */
+  let playing = !still;
+  const play = () => {
+    timer = setTimeout(async () => {
+      await fill((at + 1) % groups.length);
+      if (!playing) return;
+      if (!document.hidden) { was = at; movedAt = performance.now(); step(1); }
+      play();
+    }, HOLD);
+  };
+  const stop = () => { playing = false; clearTimeout(timer); };
+
+  /* Any touch hands the stage over. One that lands just as the stage moved on
+     was aimed at the group before, so that group comes back and takes it. */
+  const home = root.firstElementChild;
+  let late = false;
+  home.addEventListener('pointerdown', () => { late = playing && performance.now() - movedAt < 600; stop(); });
+  home.addEventListener('focusin', stop);
+  home.addEventListener('click', (e) => {
+    if (!late) return;
+    late = false;
+    if (e.target.closest('.rail')) { pickedAt = performance.now(); return; }
+    if (swiped || !e.target.closest('.go-row, .scene')) return;
+    e.stopPropagation();
+    show(was, -1);
+    (document.elementFromPoint(e.clientX, e.clientY)?.closest('.go-row .btn') ?? row.firstElementChild).click();
+  }, true);
+  tabs.forEach((b, i) => b.addEventListener('click', () => {
+    const again = performance.now() - pickedAt < 400; // a double tap only selects
+    pickedAt = performance.now();
+    if (i !== at) show(i, i > at ? 1 : -1); else if (!again) row.firstElementChild.click();
+  }));
 
   /* The lifter follows the finger; a real swipe changes group, a tap opens it. */
   let from = null;
@@ -95,17 +127,11 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
     const dx = e.clientX - from;
     letGo();
     swiped = Math.abs(dx) > 10;
+    late = late && !swiped;
     if (Math.abs(dx) > 36) step(dx < 0 ? 1 : -1);
   });
 
-  let gone = false;
-  row.innerHTML = actions(groups[first], chevron);
-  tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === first));
-  /* The first photographs are waited for, briefly, so the lifter and the name arrive together. */
-  Promise.race([fill(first), new Promise((r) => setTimeout(r, 1500))]).then(() => {
-    if (gone || at !== first || acts.some((a) => a.classList.contains('on'))) return;
-    show(first);
-  });
-  if (!still) timer = setInterval(() => { if (!document.hidden) step(1); }, HOLD);
-  return () => { gone = true; stop(); };
+  show(first);
+  if (playing) play();
+  return stop;
 }

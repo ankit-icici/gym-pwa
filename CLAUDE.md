@@ -361,8 +361,9 @@ candidates in December 2026, after finding the earlier design generic.
   designs on December 27, 2026: one group at a time, its name standing behind
   the lifter, six muscle icons and one big button. It plays through the groups
   on opening and stops at the first touch, so the button never changes under a
-  thumb; it does not play at all for a day touched today, on coming back, or
-  with reduced motion. The stage is dark in both themes, like the photographs.
+  thumb (a tap that lands just as it moved on goes to the group before); it
+  does not play with an unfinished day, on coming back, or with reduced motion.
+  It waits for the next photographs, so weak signal never leaves it blank. The stage is dark in both themes, like the photographs.
   It must fit the phone without scrolling. `img/home/` comes from
   `tools/photos/stage.py`; never crop a head or let the lifter hide the name.
 - Every saved day must stay reachable: home opens on the unfinished one touched
