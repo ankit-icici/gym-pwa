@@ -1,7 +1,7 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
 import { buildWorkout, slotOptions, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
-import { openPicker, closePicker, tidy } from './picker.js';
+import { openPicker, closePicker, tidy, kitOf } from './picker.js';
 import { focusOn } from './focus.js';
 
 /* ============================================================
@@ -293,8 +293,8 @@ async function screenSearch() {
       </div>
       <div id="search-results" aria-live="polite"></div>
     </div>`;
-  if (query.trim()) return showResults();
-  root.querySelector('[data-search]').focus();
+  showResults();
+  if (!query.trim()) root.querySelector('[data-search]').focus();
 }
 
 /* ============================================================
@@ -311,10 +311,14 @@ async function showResults() {
   const box = document.getElementById('search-results');
   if (!box) return;
   const q = query;
-  if (!q.trim()) { box.innerHTML = ''; return; }
-
   const mods = await Promise.all(REGISTRY.filter((g) => g.ready).map((g) => loadGroup(g.id)));
   if (q !== query || !document.getElementById('search-results')) return; // typed on, or left
+  // Nothing typed yet: every muscle, one tap from its exercises.
+  if (!q.trim()) {
+    box.innerHTML = mods.map(({ group }) => `
+      <div class="find"><h3>${group.name}</h3><div>${group.regions.map((r) => `<button class="chip" data-find="${MUSCLES[r].name}">${MUSCLES[r].name}</button>`).join('')}</div></div>`).join('');
+    return;
+  }
   const results = searchExercises(mods, q, MUSCLES);
   const demoOf = new Map(mods.map((m) => [m.group.id, m.demo]));
 
@@ -332,7 +336,7 @@ function exerciseCard(gid, e, demo, groupName = '') {
     <span class="ph row-ph" ${focusOn(e.id)}><img src="${demo(e.id, 1)}" alt="" loading="lazy" decoding="async"></span>
     <span class="row-body">
       <span class="row-name">${e.name}</span>
-      <span class="row-sub">${groupName ? `${MUSCLES[e.target].name}, ` : ''}${groupName ? e.equipment.toLowerCase() : e.equipment}, ${patternLabel(e).toLowerCase()}</span>
+      <span class="row-sub">${groupName ? `${MUSCLES[e.target].name}, ` : ''}${groupName ? kitOf(e).toLowerCase() : kitOf(e)}, ${patternLabel(e).toLowerCase()}</span>
       <span class="row-sub">${e.setsReps}</span>
     </span>
   </button>`;
@@ -390,7 +394,7 @@ async function screenDetail(gid, eid) {
     <div class="wrap">
       <header class="lead"><h1>${e.name}</h1><p>${e.setsReps.replace(' × ', ' sets of ')}${/\d$/.test(e.setsReps) ? ' reps' : ''}</p></header>
       <dl class="facts">
-        <div><dt>Equipment</dt><dd>${e.equipment}</dd></div>
+        <div><dt>Equipment</dt><dd>${kitOf(e)}</dd></div>
         <div><dt>Type</dt><dd>${patternLabel(e)}</dd></div>
         <div><dt>Level</dt><dd>${e.level}</dd></div>
       </dl>
@@ -576,6 +580,16 @@ document.addEventListener('click', async (ev) => {
     root.querySelector('[data-search-clear]').hidden = true;
     showResults();
     input.focus();
+    return;
+  }
+
+  const find = ev.target.closest('[data-find]');
+  if (find) {
+    query = find.dataset.find;
+    root.querySelector('[data-search]').value = query;
+    root.querySelector('[data-search-clear]').hidden = false;
+    showResults();
+    window.scrollTo(0, 0);
     return;
   }
 

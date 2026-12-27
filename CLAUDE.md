@@ -167,7 +167,7 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
 
 ## How a day is built
 
-`buildWorkout` in `js/app.js`, in three stages: `regionSequence` decides which
+`buildWorkout` in `js/workout.js`, in three stages: `regionSequence` decides which
 muscle each slot trains, scoring decides what fills it, and `orderDay` decides
 what order the day is performed in. A bodyweight finisher is added on top.
 

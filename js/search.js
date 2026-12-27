@@ -45,7 +45,7 @@ export function searchExercises(groups, query, muscles) {
     for (const e of exercises) {
       const m = muscles[e.target] ?? {};
       const name = normalize(e.name);
-      const all = normalize([e.name, m.name, m.short, group.name, e.equipment, e.pattern].join(' '));
+      const all = normalize([e.name, m.name, m.short, group.name, e.equipment, e.kit ?? '', e.pattern].join(' '));
       if (!words.every((w) => hit(w, all))) continue;
       // Words found in the name itself outrank words found only through the
       // muscle or group, and the whole query inside the name outranks both.

@@ -39,8 +39,8 @@ export const group = {
         "sit-up", "crunch",
       ],
       next: [
-        "ball-crunch", "machine-crunch", "ab-rollout", "decline-crunch", "cable-crunch",
-        "crunch", "legs-up-crunch",
+        "ball-crunch", "machine-crunch", "decline-crunch", "cable-crunch", "crunch",
+        "legs-up-crunch", "ab-rollout",
       ],
     },
     obliques: {

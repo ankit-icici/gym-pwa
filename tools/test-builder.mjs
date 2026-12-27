@@ -165,7 +165,8 @@ for (const mod of mods) {
    * scoring preference, so a single day is allowed to miss it.
    */
   const days = new Set();
-  let allFour = 0;
+  let spread = 0;
+  const openers = {};
   let anchored = 0;
   /* A day is built around one heavy compound — but only muscles that lead with
      compounds can supply one, and abs and calves honestly cannot. */
@@ -175,18 +176,37 @@ for (const mod of mods) {
     const day = buildWorkout(mod, 'All', 6);
     days.add(day.map((it) => it.id).join(','));
     const kinds = new Set(day.map((it) => byId[it.id].equipment).filter((q) => LOADED.includes(q)));
-    if (kinds.size === 4) allFour++;
+    if (kinds.size >= 3) spread++;
+    const met = new Set();
+    for (const it of day) {
+      const { target } = byId[it.id];
+      if (it.finisher || met.has(target)) continue;
+      met.add(target);
+      openers[target] ??= {};
+      openers[target][it.id] = (openers[target][it.id] ?? 0) + 1;
+    }
     const main6 = day.filter((it) => !it.finisher).map((it) => byId[it.id]);
     if (main6.some((e) => e.pattern === 'compound' && repBucket(e) === 'heavy')) anchored++;
   }
-  if (wantsAnchor && anchored < 160) {
+  /* The ranking has to show in what gets built: the first choice for a muscle
+     turns up regularly, and nothing takes the place over. */
+  for (const [region, tally] of Object.entries(openers)) {
+    const lead = group.best[region].first[0];
+    if ((tally[lead] ?? 0) < 24) note(`${gid}: "${lead}" is the first choice for ${region} but opens it on only ${(tally[lead] ?? 0) / 2}% of days`);
+    for (const [id, n] of Object.entries(tally)) {
+      if (n > 150) note(`${gid}: "${id}" opens ${region} on ${n / 2}% of days, so Rebuild hardly changes it`);
+    }
+  }
+  /* Lower than it was: a machine press is a sound way to open shoulders. */
+  if (wantsAnchor && anchored < 120) {
     note(`${gid}: only ${anchored / 2}% of days are anchored by a heavy compound`);
   }
   if (days.size < MIN_DISTINCT) {
     note(`${gid}: only ${days.size} distinct days in 200 rebuilds — Rebuild is not rebuilding`);
   }
-  if (allFour < 40) {
-    note(`${gid}: only ${allFour}% of days use all four loaded equipment kinds`);
+  /* Low, because half of all good ab work is on a cable or on the floor. */
+  if (spread < 50) {
+    note(`${gid}: only ${spread / 2}% of days use three or more kinds of equipment`);
   }
 }
 

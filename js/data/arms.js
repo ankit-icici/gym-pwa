@@ -321,14 +321,14 @@ export const exercises = [
   },
   {
     id: "plate-pinch", name: "Plate Pinch",
-    equipment: "Barbell", target: "forearms", pattern: "isolation",
+    equipment: "Barbell", kit: "Weight plates", target: "forearms", pattern: "isolation",
     secondary: [],
     level: "Intermediate", setsReps: "3 × 30 s holds",
     cues: ["Pinch two plates smooth-side out", "Thumb strength you cannot fake", "Time the holds, beat them next week"],
   },
   {
     id: "wrist-roller", name: "Wrist Roller",
-    equipment: "Barbell", target: "forearms", pattern: "isolation",
+    equipment: "Barbell", kit: "Wrist roller", target: "forearms", pattern: "isolation",
     secondary: ["shoulders"],
     level: "Beginner", setsReps: "3 rolls up + down",
     cues: ["Arms out, roll the weight up", "Both directions, no resting", "Cruel and effective"],

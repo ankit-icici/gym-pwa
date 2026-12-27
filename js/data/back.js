@@ -64,7 +64,7 @@ export const group = {
         "ball-back-extension", "stiff-leg-good-morning", "floor-back-extension",
       ],
       late: [
-        "back-extension", "ball-back-extension", "rack-pull", "superman", "seated-good-morning",
+        "back-extension", "ball-back-extension", "superman", "seated-good-morning",
         "floor-back-extension",
       ],
     },

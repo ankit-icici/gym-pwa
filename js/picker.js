@@ -10,6 +10,9 @@ import { focusOn } from './focus.js';
 /** Keep short hyphenated words whole, so a name never breaks as “Pull- / Up”. */
 export const tidy = (name) => name.replace(/\S+-\S+/g, (w) => (w.length < 11 ? `<span class="nb">${w}</span>` : w));
 
+/** What to call the equipment. `kit` names it where the filter's word would mislead. */
+export const kitOf = (e) => e.kit ?? e.equipment;
+
 let open = null; // { close } while the sheet is up
 
 export const closePicker = () => open?.close();
@@ -29,7 +32,7 @@ export function openPicker({ mod, items, at, icon, onPick, onClose }) {
       <span class="ph opt-ph" ${focusOn(e.id)}><img src="${demo(e.id, 0)}" alt="" decoding="async"><img class="f1" src="${demo(e.id, 1)}" alt="" decoding="async">
         <span class="opt-tick">${icon('check')}</span></span>
       <span class="opt-name">${tidy(e.name)}</span>
-      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : e.equipment}</span>
+      <span class="opt-kit">${used ? `Already no. ${items[usedAt].finisher ? '+1' : usedAt + 1}` : kitOf(e)}</span>
     </button>`;
   };
 

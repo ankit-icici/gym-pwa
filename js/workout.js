@@ -320,9 +320,9 @@ const finisherPool = (mod, taken) =>
  * CLAUDE.md for the sources.
  */
 const TOP = 4;
-const RANK_STEP = 8; // what one place higher is worth when a day is drawn
+const ODDS = [10, 6, 4, 3]; // how often each place in the ranking is drawn, before variety
 const REPEAT_DROP = 2.5; // places lost for repeating a motion the muscle has done
-const TIRED = 3; // positions already behind you when `late` takes over
+const TIRED = 2; // positions already behind you when `late` takes over
 
 /*
  * Finer than familyOf, for choosing what follows what inside one muscle: a
@@ -333,11 +333,25 @@ const MOTIONS = [
   [/overhead-.*extension/, 'overhead-extension'],
   [/hammer/, 'neutral-curl'],
   [/preacher|spider|concentration|machine-curl/, 'braced-curl'],
+  [/(cable|machine)-crunch/, 'loaded-crunch'],
   [/seated.*calf/, 'bent-knee-calf'],
   [/leg-press$|hack-squat/, 'machine-squat'],
   [/lunge|split-squat|step-up/, 'single-leg-squat'],
 ];
 const motionOf = (e) => MOTIONS.find(([re]) => re.test(e.id))?.[1] ?? familyOf(e);
+
+/*
+ * Draw one of the recommended few. The ranking leads; what the day already has
+ * only nudges it, so a day still spreads over equipment and motions, but no
+ * lower choice can crowd out the first.
+ */
+function chooseRanked(top, tally) {
+  const odds = top.map((e, n) => ODDS[n]
+    * 0.6 ** (tally.equipment.get(e.equipment) ?? 0)
+    * 0.6 ** (tally.family.get(familyOf(e)) ?? 0));
+  let r = Math.random() * odds.reduce((a, b) => a + b, 0);
+  return top.find((_, n) => (r -= odds[n]) <= 0) ?? top[0];
+}
 
 /** Which list a position draws on: its place in the day decides, not chance. */
 function roleOf(mod, items, i) {
@@ -409,9 +423,11 @@ function drawDay(mod, filter, len) {
     const late = !opened.has(region) && group.best[region].late && Math.random() < 0.5;
     const role = opened.has(region) ? 'next' : late ? 'late' : 'first';
     const top = recommendFor(mod, region, role, picked).filter((e) => pool.includes(e));
-    if (top.length) pool = top;
 
     /*
+     * Only a chosen equipment that no recommendation uses gets past here, and
+     * is scored instead.
+     *
      * Every muscle opens with a compound — that is what anchors it, and
      * skipping it is how you end up with an upper chest trained entirely by
      * flys. A muscle's *second* slot is accessory work by the same logic:
@@ -428,9 +444,7 @@ function drawDay(mod, filter, len) {
     const needsAnchor = leadsWithCompound(region, exercises)
       && !picked.some((e) => e.pattern === 'compound' && repBucket(e) === 'heavy');
     const ctx = { wantCompound, needsAnchor, tally: tallyOf(picked) };
-    // The ranking counts, so the first choice turns up more than the fourth.
-    const place = (e) => (top.includes(e) ? RANK_STEP * (top.length - top.indexOf(e)) : 0);
-    const best = chooseScored(pool.map((e) => [e, scoreCandidate(e, ctx) + place(e)]));
+    const best = top.length ? chooseRanked(top, ctx.tally) : chooseScored(pool.map((e) => [e, scoreCandidate(e, ctx)]));
 
     picked.push(best);
     used.add(best.id);
@@ -450,9 +464,8 @@ function drawDay(mod, filter, len) {
    */
   const free = finisherPool(mod, new Set(picked.map((e) => e.id)));
   const top = recommendFor(mod, null, 'finisher', picked);
-  const pool = top.length ? top : free;
-  if (pool.length) {
-    const bonus = chooseScored(pool.map((e, n) => [e, top.length ? -8 * n : finisherScore(e, group)]));
+  if (top.length || free.length) {
+    const bonus = top.length ? chooseRanked(top, tallyOf([])) : chooseScored(free.map((e) => [e, finisherScore(e, group)]));
     items.push({ id: bonus.id, done: false, finisher: true });
   }
   return items;
@@ -499,7 +512,8 @@ function slotOptions(mod, items, i) {
   const lists = role === 'finisher' ? group.best : group.best[cur.target];
   const ranked = [...lists[role], ...(lists.next ?? []), ...(lists.first ?? [])];
   const place = (e) => (ranked.includes(e.id) ? ranked.indexOf(e.id) : ranked.length);
-  const rest = slotAlternatives(mod, items, i).filter((e) => !top.includes(e)).sort((a, b) => place(a) - place(b));
+  // A day saved by an older version can hold something no longer offered here.
+  const rest = [...new Set([...slotAlternatives(mod, items, i), cur])].filter((e) => !top.includes(e)).sort((a, b) => place(a) - place(b));
   const used = items
     .map((it, k) => ({ e: byId[it.id], usedAt: k }))
     .filter(({ e, usedAt }) => usedAt !== i
