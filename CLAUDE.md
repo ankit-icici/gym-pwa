@@ -279,11 +279,14 @@ not be random". So the ranking is authored data, `group.best` in each
 - `recommendFor()` skips what the day already has and moves a repeat of the same
   motion down a few places (`REPEAT_DROP`), so a pushdown follows a press but a
   second pushdown does not.
-- **A built day is made of these too.** `drawDay` draws from the top four for
-  each place, higher ranks more often (`RANK_STEP`), and `buildWorkout` draws
-  again until every position holds a top choice for where it ended up. With an
-  equipment filter the equipment comes first. Before this, a back day could open
-  on a ball back extension. This part was Claude's decision.
+- **A built day is made of these too.** `chooseRanked` draws from the top four
+  for each place by `ODDS` (10, 6, 4, 3), only nudged by equipment and motions
+  already in the day, and `buildWorkout` draws again until every position holds
+  a top choice for where it ended up. The older scorer now only decides when a
+  chosen equipment has no recommendation. A first version added the ranking to
+  that scorer and the scorer won: every leg day opened on the same squat.
+  `test-builder.mjs` now fails if a first choice is rare or anything takes over.
+  Building this way was Claude's decision, not a request.
 
 **How strong the evidence is.** Read honestly before changing an order, and
 never write "proven best" in the app. Growth studies support a few choices
@@ -341,6 +344,15 @@ candidates in December 2026, after finding the earlier design generic.
 - **Thumbnails zoom in on the lifter** with `js/focus.js`; the big photo never
   does. Upright photographs sit whole on a 3:2 frame with their own blurred gym
   at the sides, because filling the frame cut off heads.
+- Photo 0 is labelled Start and 1 Peak. Fourteen pairs came reversed from the
+  library and were swapped, so check the order of any new pair.
+- An exercise may carry `kit`, shown instead of `equipment` where the filter's
+  word would mislead (Plate Pinch is not a barbell exercise).
+- Names are sized to fit one line where they can; the owner asked for that. The
+  longest ones in the small tiles take two, balanced, never a word alone.
+- An empty search lists every muscle, so the screen is never blank.
+- **Do not add streaks, weekly goals or anything else that does not complement
+  what the app already does** (the owner, December 27, 2026).
 - No capitalised labels above headings, no pills, no bordered cards.
 - Dark is the default, not the phone's setting, because dark is what was
   chosen. The switch on the home screen offers dark, light and auto.

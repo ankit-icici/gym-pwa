@@ -52,7 +52,8 @@ muscle it primarily trains:
   shape of the day is visible rather than implied. Tick them off, or rebuild
   for a genuinely different day.
 - **See every option for a position.** Each place in the day opens a sheet with
-  all the exercises that can go there, photographs included. Tap one to use it.
+  all the exercises that can go there: the top recommended for that place in the
+  day first, then the others. Tap one to use it.
 - **Works offline, installs to the home screen, light and dark themes.**
 
 ## Running it locally
