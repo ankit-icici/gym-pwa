@@ -80,6 +80,7 @@ const svgIcon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-h
 let player = null;
 let stopHome = () => {};
 let shownDay = null;    // the group whose day is on screen
+let drawnAt = 0;        // when the screen was last drawn
 let building = false;   // a day has just been asked for
 let moveOn = 0;         // the timer that leaves a position once it is picked
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -462,13 +463,16 @@ function stopOf(items) {
 
 let landing = ''; // the address to put in place of the one a jump back lands on
 
-function goStop(gid, stop) {
+/** `jump`: chosen by its number, which takes the place of the screen it leaves,
+    so tapping about never fills the history. */
+function goStop(gid, stop, jump = false) {
   stayHere();
   const hash = dayHash(gid, stop);
   const { day } = history.state;
   if (stop !== 'all') {
     if (hash === location.hash) return;
-    history.pushState({ depth: depth() + 1, day }, '', hash);
+    if (jump && parseRoute().stop !== 'all') history.replaceState(history.state, '', hash);
+    else history.pushState({ depth: depth() + 1, day }, '', hash);
     render();
     return;
   }
@@ -570,6 +574,8 @@ const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
    ============================================================ */
 document.addEventListener('click', async (ev) => {
   if (performance.now() - answeredAt < 350) return;
+  // The second half of a double tap on home must not pick or tick unseen.
+  if (performance.now() - drawnAt < 400 && ev.target.closest('.day')) return;
   const back = ev.target.closest('[data-back]');
   if (back) { goBack(back.dataset.back); return; }
 
@@ -654,7 +660,7 @@ document.addEventListener('click', async (ev) => {
   }
 
   const jump = ev.target.closest('[data-num]');
-  if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num); return; }
+  if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num, true); return; }
 
   const pick = ev.target.closest('[data-pick]');
   const tick = ev.target.closest('[data-tick]');
@@ -824,6 +830,7 @@ async function draw(top) {
   else screenHome();
   if (mine !== drawing) return;
   if (start !== null) showStop(root, start);
+  drawnAt = performance.now();
   scrollTo({ top: top ?? 0 });
 }
 

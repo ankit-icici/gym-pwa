@@ -281,18 +281,24 @@ a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
 - **Every position is a screen of its own**, `#/w/<group>/<n>`, and the whole
   day is `#/w/<group>/all`. Nothing scrolls between them: a pick marks the clip,
   450 ms later the next open position slides in. Each is a history entry, so
-  back steps through them. `goStop('all')` first jumps back to where the day
+  back steps through them; a jump by number replaces the one it leaves. `goStop('all')` first jumps back to where the day
   began (`history.state.day`) and puts the whole day there, so back from it
-  leaves the day. Taps are ignored while a screen slides.
+  leaves the day. Taps are ignored while a screen slides, and for
+  400 ms after a day is drawn (a double tap on home).
 - **One tag**, on the first clip. The order is the ranking below.
 - **Variants** are authored in `js/variants.js`: same movement, only the
   equipment, grip, stance or one arm changed. Exactly one line per exercise.
   Both the builder and `slotOptions` go by line. So a grid can have three clips,
   now and then two, where a muscle has no other different exercise left (upper
-  chest, traps, front and side delts, third positions). Showing fewer rather
+  chest, traps, lower back, rear, front and side delts). Showing fewer rather
   than a variant is Claude's decision. Five exercises were added for this:
   one-arm landmine press, lateral to front raise, scaption, kettlebell high
   pull, dead bug; they rank below the established ones.
+- **Shoulders trains rear delts too**, with Back's own exercises (`shoulders.js`
+  imports them; the one exception to an exercise belonging to one group). Once
+  every lateral raise was one line, three side-delt positions ran out of
+  choices, and a shoulder day without the rear head was a gap anyway. Claude's
+  decision, December 28, 2026.
 - **The finisher** tops up with Core's bodyweight work (`withAbs`), because a
   chest day owns only push-ups and dips. Claude's decision too.
 - The whole day: large clips two across, tick, sets, Change, photo to the
@@ -434,7 +440,7 @@ js/anatomy.js         front + back body maps (SVG) + the gym-name registry
 js/data/<group>.js    six groups, 238 exercises, 10+ per region:
                         back 46 (lats, upper back, lower back, rear delts)
                         chest 31 (mid, upper, lower)
-                        shoulders 37 (front delts, side delts, traps)
+                        shoulders 37 (front delts, side delts, traps; rear delts come from back)
                         arms 39 (biceps, triceps, forearms)
                         legs 49 (quads, hamstrings, glutes, calves)
                         core 36 (lower abs, upper abs, obliques)

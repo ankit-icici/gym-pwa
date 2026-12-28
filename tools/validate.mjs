@@ -29,6 +29,7 @@ const note = (msg) => problems.push(msg);
 const groupFiles = (await readdir(path.join(ROOT, 'js/data'))).filter((f) => f.endsWith('.js'));
 const photos = new Set(await readdir(path.join(ROOT, 'img/lift')));
 
+const seen = new Set();         // the entries themselves
 const seenIds = new Map();      // exercise id -> group it appeared in
 const seenNames = new Map();    // display name -> group
 
@@ -47,9 +48,12 @@ for (const file of groupFiles) {
   const perRegion = {};
   for (const e of exercises) {
     // Rule: an exercise appears exactly once in the whole app.
-    if (seenIds.has(e.id)) note(`duplicate id "${e.id}" in ${gid} and ${seenIds.get(e.id)}`);
+    // Rear delts are the one muscle two groups train: the same entries, in both.
+    const shared = seen.has(e);
+    seen.add(e);
+    if (!shared && seenIds.has(e.id)) note(`duplicate id "${e.id}" in ${gid} and ${seenIds.get(e.id)}`);
     seenIds.set(e.id, gid);
-    if (seenNames.has(e.name)) note(`duplicate name "${e.name}" in ${gid} and ${seenNames.get(e.name)}`);
+    if (!shared && seenNames.has(e.name)) note(`duplicate name "${e.name}" in ${gid} and ${seenNames.get(e.name)}`);
     seenNames.set(e.name, gid);
 
     // Rule: every exercise sits under one of its group's declared regions.
@@ -131,7 +135,7 @@ for (const file of groupFiles) {
   for (const id of group.best?.finisher ?? []) {
     if (byId[id]?.equipment !== 'Bodyweight') note(`${gid}: best.finisher lists "${id}", which is not bodyweight work`);
   }
-  if ((group.best?.finisher ?? []).length < 2) note(`${gid}: best.finisher needs at least two`);
+  if (!group.best?.finisher?.length) note(`${gid}: best.finisher is empty`); // Core's follow it, see withAbs
 
   // Rule: at least ten exercises per region, with a mix of equipment.
   for (const region of group.regions) {

@@ -18,7 +18,7 @@ muscle it primarily trains:
 | --- | --- | --- |
 | Back | Lats · Upper Back · Lower Back · Rear Delts | 46 |
 | Chest | Mid · Upper · Lower | 31 |
-| Shoulders | Front Delts · Side Delts · Traps | 37 |
+| Shoulders | Front Delts · Side Delts · Rear Delts (shared with Back) · Traps | 37 |
 | Arms | Biceps · Triceps · Forearms | 39 |
 | Legs | Quads · Hamstrings · Glutes · Calves | 49 |
 | Core | Lower Abs · Upper Abs · Obliques | 36 |
@@ -51,9 +51,9 @@ muscle it primarily trains:
 - **Compound or isolation, labelled.** Every exercise says which it is, so the
   shape of the day is visible rather than implied. Tick them off as you go,
   or pick the day again.
-- **Pick from four clips.** Each place in the day plays its four best exercises
-  side by side. Tap one and the next place comes up; after the last, the whole
-  day is listed in order, to tick off as you train.
+- **Pick from four clips.** Each place in the day plays up to four different
+  exercises side by side, the best one tagged. Tap one and the next place slides
+  in; after the last, the whole day plays on one screen, to tick off or change.
 - **Works offline, installs to the home screen, light and dark themes.**
 
 ## Running it locally

@@ -27,7 +27,7 @@ button:active { opacity: .7; }
 ::selection { background: var(--mark); color: var(--bg); }
 [hidden] { display: none !important; }
 /* Two lines share the words, so none is left alone on the second. */
-.row-name, .slot-name, .cues li, .also, .muscle p, .empty { text-wrap: balance; }
+.row-name, .cues li, .also, .muscle p, .empty { text-wrap: balance; }
 main { flex: 1; display: flex; flex-direction: column; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--pad); }
 small { font-size: 14px; color: var(--text-2); }

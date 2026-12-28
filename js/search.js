@@ -41,8 +41,11 @@ export function searchExercises(groups, query, muscles) {
   const phrase = squash(normalize(query));
 
   const found = [];
+  const seen = new Set(); // rear delts are in both Back and Shoulders
   for (const { group, exercises } of groups) {
     for (const e of exercises) {
+      if (seen.has(e)) continue;
+      seen.add(e);
       const m = muscles[e.target] ?? {};
       const name = normalize(e.name);
       const all = normalize([e.name, m.name, m.short, group.name, e.equipment, e.kit ?? '', e.pattern].join(' '));

@@ -7,19 +7,23 @@
  * `regions` is PRIORITY ORDER and also the execution order of a built day.
  */
 
+import { group as back, exercises as backExercises } from './back.js';
+
 export const group = {
   id: "shoulders",
   name: "Shoulders",
   tagline: "Caps, width and a strong press",
-  regions: ["front_delts", "side_delts", "traps"],
+  regions: ["front_delts", "side_delts", "rear_delts", "traps"],
   /*
    * Share of a day's slots — and note this is NOT the order below. Front delts
    * are already hammered by every chest press, so a shoulder day owes them one
    * or two movements, no more. Side delts are what build width, are the most
    * commonly under-trained head, and tolerate the most volume, so they take
    * the largest share. Traps get their shrug and are done.
+   * Rear delts are the third head and get one movement; their exercises are
+   * Back's own, shown here too.
    */
-  volume: { front_delts: 2, side_delts: 3, traps: 1 },
+  volume: { front_delts: 2, side_delts: 3, rear_delts: 1, traps: 1 },
   /*
    * What is recommended for each muscle, best first. Researched, not derived: see
    * "What gets recommended" in CLAUDE.md before changing an order.
@@ -49,6 +53,7 @@ export const group = {
         "lying-lateral-raise", "partial-lateral-raise", "lateral-to-front-raise", "dumbbell-scaption",
       ],
     },
+    rear_delts: back.best.rear_delts,
     traps: {
       first: [
         "dumbbell-shrug", "barbell-shrug", "machine-shrug", "behind-the-back-shrug",
@@ -60,7 +65,7 @@ export const group = {
       ],
     },
     finisher: [
-      "handstand-push-up", "scapular-pull-up",
+      "scapular-pull-up",
     ],
   },
 };
@@ -326,6 +331,7 @@ export const exercises = [
     secondary: ["glutes", "quads", "shoulders"], level: "Intermediate", setsReps: "3 × 10–12",
     cues: ["Wide stance, chest up", "Hips drive the weight, arms finish", "Elbows end above the hands"],
   },
+  ...backExercises.filter((e) => e.target === 'rear_delts'),
 ];
 
 /** Demonstration frames follow a naming convention, so no per-exercise wiring. */
