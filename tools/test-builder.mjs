@@ -19,7 +19,7 @@ import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
-  buildWorkout, slotAlternatives, slotOptions, regionSequence, slotCounts, orderDay, repBucket,
+  buildWorkout, slotAlternatives, slotOptions, openDay, pickFor, recommended, regionSequence, slotCounts, orderDay, repBucket,
   leadsWithCompound, dateKey,
 } from '../js/workout.js';
 
@@ -119,6 +119,26 @@ for (const mod of mods) {
           }
         }
 
+        /* Picking a day from scratch, in any order: four clips each time, the
+           pick kept, nothing in the day twice, the muscles as planned. */
+        {
+          let day = openDay(items);
+          for (const i of day.map((_, k) => k).sort(() => Math.random() - 0.5)) {
+            const four = slotOptions(mod, day, i, filter);
+            const taken = day.filter((it, k) => k !== i && !it.open).map((it) => it.id);
+            if (!day[i].finisher && four.length !== 4) note(`${where}: picking slot ${i + 1} shows ${four.length} clips`);
+            if (!four.length || four.some((o) => taken.includes(o.e.id))) note(`${where}: picking slot ${i + 1} offers one already picked, or nothing`);
+            if (filter === 'All' && four.some((o) => !o.top)) note(`${where}: picking slot ${i + 1} shows something not recommended`);
+            if (filter !== 'All' && !day[i].finisher && byId[day[i].id].equipment === filter && four[0]?.e.equipment !== filter) note(`${where}: picking slot ${i + 1} does not lead with ${filter}`);
+            if (!four.length) break;
+            const id = four[Math.floor(Math.random() * four.length)].e.id;
+            day = pickFor(mod, day, i, id, filter);
+            if (day[i].id !== id || day[i].open) note(`${where}: a pick for slot ${i + 1} did not hold`);
+          }
+          if (new Set(day.map((it) => it.id)).size !== day.length) note(`${where}: a picked day holds an exercise twice`);
+          if (day.some((it, k) => !it.finisher && byId[it.id].target !== byId[items[k].id].target)) note(`${where}: a pick changed a position's muscle`);
+        }
+
         /* Swapping any slot must offer somewhere to go, and must include the
            current pick so repeated taps cycle rather than jumping. */
         for (let i = 0; i < items.length; i++) {
@@ -130,29 +150,23 @@ for (const mod of mods) {
           if (items[i].finisher && alts.some((e) => e.equipment !== 'Bodyweight')) {
             note(`${where}: finisher swaps to non-bodyweight work`);
           }
-          /* The picker promises every option for a position, each once. */
-          const shown = slotOptions(mod, items, i).flatMap((g) => g.options);
-          const due = mod.exercises.filter((e) => (items[i].finisher
-            ? e.equipment === 'Bodyweight' : e.target === byId[items[i].id].target));
-          if (shown.length !== due.length || due.some((e) => !shown.some((o) => o.e.id === e.id))) {
-            note(`${where}: slot ${i + 1} shows ${shown.length} of ${due.length} options`);
-          }
-          /* The top few come first, each free to choose. */
-          const [top] = slotOptions(mod, items, i);
-          // A bodyweight-only day has already used most of what could finish it.
-          const few = !items[i].finisher ? 4 : filter === 'Bodyweight' ? 1 : 2;
-          if (top.label !== 'Top recommended' || top.options.length < few || top.options.length > 4) {
-            note(`${where}: slot ${i + 1} recommends ${top.options.length} exercises`);
-          }
-          if (top.options.some((o) => o.usedAt >= 0)) note(`${where}: slot ${i + 1} recommends one already in the day`);
+          /* Four clips for every position, each once, the chosen one included. */
+          const shown = slotOptions(mod, items, i);
+          const ids = shown.map((o) => o.e.id);
+          // A group can own fewer than four bodyweight movements to finish on.
+          const free = mod.exercises.filter((e) => (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === byId[items[i].id].target)
+            && !items.some((it, k) => k !== i && it.id === e.id)).length;
+          if (shown.length !== Math.min(4, free) || (!items[i].finisher && shown.length !== 4)) note(`${where}: slot ${i + 1} shows ${shown.length} clips, ${free} could go there`);
+          if (new Set(ids).size !== ids.length) note(`${where}: slot ${i + 1} shows an exercise twice`);
+          if (!ids.includes(items[i].id)) note(`${where}: slot ${i + 1} hides the chosen exercise`);
+          if (items.some((it, k) => k !== i && ids.includes(it.id))) note(`${where}: slot ${i + 1} offers one already in the day`);
           /* A day built with no filter is made of recommendations, never chance. */
-          if (filter === 'All' && !top.options.some((o) => o.e.id === items[i].id)) {
+          const best = recommended(mod, items, i).map((e) => e.id);
+          if (shown.some((o) => best.includes(o.e.id) && !o.top)) note(`${where}: slot ${i + 1} does not mark a recommendation`);
+          if (filter === 'All' && !best.includes(items[i].id)) {
             note(`${where}: built "${items[i].id}" into slot ${i + 1}, where it is not a top choice`);
           }
-          for (const { e, usedAt } of shown) {
-            const at = items.findIndex((it, k) => k !== i && it.id === e.id);
-            if (at !== usedAt) note(`${where}: slot ${i + 1} mislabels where ${e.id} is used`);
-          }
+          if (filter === 'All' && shown.some((o) => !o.top)) note(`${where}: slot ${i + 1} shows something not recommended`);
         }
       }
     }

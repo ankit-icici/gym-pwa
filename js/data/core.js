@@ -55,7 +55,7 @@ export const group = {
     },
     finisher: [
       "reverse-crunch", "crunch", "hanging-leg-raise", "ball-crunch", "bicycle-crunch",
-      "decline-crunch",
+      "decline-crunch", "plank", "lying-leg-raise",
     ],
   },
 };

@@ -65,9 +65,8 @@ on every back tap and a phone swipe-back bounced the user forward again.
   anything inside one, so putting whole screens in it swallowed quick taps.
 - In-page controls must never push history. Filters and the session-length
   selector re-render via `render()` or in place; ticking changes the row in
-  place; choosing an option and rebuilding call `screenWorkout()` directly. The options sheet is a
-  `<dialog>`, not a route, and `draw()` closes it when the screen changes, so
-  the phone's back button never leaves it hanging. Clearing a day is the one exception that touches
+  place; picking changes the
+  boards in place, and Pick again calls `screenWorkout()` directly. Clearing a day is the one exception that touches
   history at all — it calls `goReplace()`, because the workout it was showing
   no longer exists.
 
@@ -263,18 +262,31 @@ flagged `finisher: true`, rendered as "+1" rather than numbered into the
 sequence. It comes from `group.best.finisher`; failing that, `finisherScore` prefers a compound, on one of the group's lead
 muscles, prescribed by effort rather than by a rep count.
 
-Every position in a day has "See all N options", which opens one sheet with
-everything that can go there (`js/picker.js`, fed by `slotOptions`). The owner
-asked for all the options together, and on December 27, 2026 for the top 3–4 for
-that position first and the rest as others. So:
+### Picking a day
 
-- **Top recommended** shows up to four. A tile says only the name and the
-  equipment: a line of reasoning under each was tried and the owner did not want
-  it. **Others** is
-  everything else; nothing is left out. An exercise already used elsewhere in
-  the day is dimmed with its number, last, and never takes a recommended place.
-- Taps in the first 350 ms are ignored, so a double tap cannot choose.
-- `tools/test-builder.mjs` asserts all of this for every position.
+On December 28, 2026 the owner asked for the day page to look like an Instagram
+reel: four exercises on screen at once, all four clips playing without a tap,
+each tagged Recommended, "just top 4 exercises" for the position, the others
+gone. Then: "single list showing the whole day should come after all the
+selections are made". So (`js/board.js`, fed by `slotOptions`):
+
+- One screen per position with four clips, words meeting in the middle. A tap
+  picks, and after half a second the next open position comes up. The last pick
+  leads to the list, which is where a day is ticked, changed and cleared.
+- A new day starts with every position `open`: the builder's exercise there is
+  a stand-in that sets the muscle, and does not block it elsewhere. `pickFor`
+  replaces a stand-in that somebody picks for another position. Days saved
+  before v25 have no `open` and go straight to the list.
+- Only a bodyweight finisher can show fewer than four (Shoulders owns two).
+- A day built for one kind of equipment leads with it. Where nothing with it is
+  recommended, the first clip is the builder's own choice and says "Cable
+  pick" and so on, never Recommended.
+- Moving on by itself, "Pick again" for Rebuild, and the page being dark in both
+  themes were Claude's decisions, not requests.
+- `js/frame.js` holds where the lifter is in each photo; a new exercise needs an
+  entry (`tools/validate.mjs` checks). The tile sizes the photo so the lifter is
+  whole and clear of the words.
+- `tools/test-builder.mjs` picks whole days at random and asserts all of this.
 
 ### What gets recommended
 
@@ -388,7 +400,8 @@ index.html            app shell
 css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
-js/picker.js          the sheet of all options for one position of a day
+js/board.js           a day: four clips per position, then the whole-day list
+js/frame.js           where the lifter is in each photo, for the tall clips
 js/home.js            the home screen: the stage, its icons and buttons
 js/figure.js          outlines of the muscle figure in the home icons (MIT)
 js/focus.js           where the lifter is in each photo, for the thumbnails

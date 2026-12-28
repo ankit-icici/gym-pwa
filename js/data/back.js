@@ -81,6 +81,7 @@ export const group = {
     },
     finisher: [
       "inverted-row", "chin-up", "pull-up", "v-bar-pull-up", "superman",
+      "floor-back-extension",
     ],
   },
 };

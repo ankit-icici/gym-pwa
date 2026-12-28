@@ -7,7 +7,7 @@
  * keeps the training rules below enforceable rather than merely described.
  * Read "How a day is built" in CLAUDE.md alongside this file.
  *
- * The screens need only buildWorkout, slotOptions and dateKey; the rest is
+ * The screens need only buildWorkout, openDay, slotOptions, pickFor and dateKey; the rest is
  * exported for the test, which asserts on the pieces individually.
  */
 
@@ -365,7 +365,7 @@ function roleOf(mod, items, i) {
 }
 
 /** The top few for one position, best first, leaving out what the day already has. */
-function recommendFor(mod, muscle, role, others) {
+function recommendFor(mod, muscle, role, others, most = TOP) {
   const { byId, group } = mod;
   const taken = new Set(others.map((e) => e.id));
   const lists = group.best[muscle];
@@ -373,11 +373,11 @@ function recommendFor(mod, muscle, role, others) {
     ? group.best.finisher
     : [...new Set([...lists[role], ...lists.next, ...lists.first])];
   const free = ranked.filter((id) => !taken.has(id)).map((id) => byId[id]);
-  if (role === 'finisher') return free.slice(0, TOP);
+  if (role === 'finisher') return free.slice(0, most);
   // The same motion twice for one muscle adds little, so it drops a few places.
   const had = new Set(role === 'next' ? others.filter((e) => e.target === muscle).map(motionOf) : []);
   const place = new Map(free.map((e, n) => [e, n + (had.has(motionOf(e)) ? REPEAT_DROP : 0)]));
-  return free.sort((a, b) => place.get(a) - place.get(b)).slice(0, TOP);
+  return free.sort((a, b) => place.get(a) - place.get(b)).slice(0, most);
 }
 
 function recommended(mod, items, i) {
@@ -496,32 +496,61 @@ function slotAlternatives(mod, items, i) {
   return scored.sort((a, b) => b[1] - a[1]).map(([e]) => e);
 }
 
-/**
- * Everything that can fill one position, for the picker: the whole muscle (or,
- * for the finisher, all the group's bodyweight work), nothing left out. The top
- * recommendations for this place in the day come first, then the others, with
- * the rest of the ranking ahead of what is not ranked. An exercise already in
- * another position is listed last with `usedAt`, so a gap in the list never has
- * to be explained.
+/*
+ * A new day starts with every position still `open`: the builder has only said
+ * which muscle comes when, and its own exercise there is a stand-in until the
+ * user picks one. A day saved by an older version has no open positions.
  */
-function slotOptions(mod, items, i) {
+const openDay = (items) => items.map((it) => ({ ...it, open: true }));
+
+/** The day as position `i` should see it: what is still open elsewhere takes nothing away. */
+const settledAround = (items, i) => items.filter((it, k) => k === i || !it.open);
+
+/**
+ * The four exercises shown for one position of a day: the top recommendations
+ * for that place, with whatever was picked there always among them. Only a
+ * bodyweight finisher can have fewer, where the group has no more bodyweight
+ * work. A day built for one kind of equipment puts its recommendations with that
+ * equipment first; where there are none it leads with the builder's own choice,
+ * the only time `top` is false.
+ */
+function slotOptions(mod, items, i, filter = 'All') {
   const { byId, group } = mod;
   const cur = byId[items[i].id];
-  const { role, after } = roleOf(mod, items, i);
-  const top = recommended(mod, items, i);
+  const { role } = roleOf(mod, items, i);
   const lists = role === 'finisher' ? group.best : group.best[cur.target];
-  const ranked = [...lists[role], ...(lists.next ?? []), ...(lists.first ?? [])];
-  const place = (e) => (ranked.includes(e.id) ? ranked.indexOf(e.id) : ranked.length);
-  // A day saved by an older version can hold something no longer offered here.
-  const rest = [...new Set([...slotAlternatives(mod, items, i), cur])].filter((e) => !top.includes(e)).sort((a, b) => place(a) - place(b));
-  const used = items
-    .map((it, k) => ({ e: byId[it.id], usedAt: k }))
-    .filter(({ e, usedAt }) => usedAt !== i
-      && (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === cur.target));
-  return [
-    { label: 'Top recommended', role, after, options: top.map((e) => ({ e, usedAt: -1 })) },
-    { label: 'Others', options: [...rest.map((e) => ({ e, usedAt: -1 })), ...used] },
-  ].filter((g) => g.options.length);
+  const ranked = new Set([...lists[role], ...(lists.next ?? []), ...(lists.first ?? [])]);
+  const others = items.filter((it, k) => k !== i && !it.open).map((it) => byId[it.id]);
+  const day = settledAround(items, i);
+  const best = recommendFor(mod, cur.target, role, others, Infinity);
+  const wanted = filter === 'All' || role === 'finisher' ? [] : best.filter((e) => e.equipment === filter);
+  const four = [...new Set([
+    ...wanted,
+    ...best,
+    ...slotAlternatives(mod, day, day.indexOf(items[i])),
+  ])].slice(0, TOP);
+  const asked = !wanted.length && cur.equipment === filter && !four.includes(cur) && items[i].open;
+  if (asked) four.splice(0, TOP, cur, ...four.slice(0, TOP - 1));
+  else if (!four.includes(cur) && !items[i].open) four.splice(Math.min(TOP - 1, four.length), 1, cur);
+  return four.map((e) => ({ e, top: ranked.has(e.id) }));
+}
+
+/**
+ * The day after `id` is picked for position `i`. A stand-in elsewhere that was
+ * the same exercise is replaced, so nothing is ever in a day twice.
+ */
+function pickFor(mod, items, i, id, filter = 'All') {
+  const was = items[i];
+  const next = [...items];
+  // A different exercise has not been done yet, so its tick starts empty.
+  next[i] = { id, done: was.id === id && was.done, ...(was.finisher && { finisher: true }) };
+  next.forEach((it, k) => {
+    if (k === i || !it.open || it.id !== id) return;
+    const spare = slotOptions(mod, next, k, filter).find((o) => o.e.id !== id && !next.some((x) => x.id === o.e.id))
+      ?? slotAlternatives(mod, next, k).filter((e) => e.id !== id).map((e) => ({ e }))[0];
+    if (spare) next[k] = { ...it, id: spare.e.id };
+  });
+  return next;
 }
 
 /**
@@ -538,6 +567,8 @@ export {
   buildWorkout,
   slotAlternatives,
   slotOptions,
+  openDay,
+  pickFor,
   recommended,
   dateKey,
   // Exported for tools/test-builder.mjs, not used by app.js:

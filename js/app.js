@@ -1,7 +1,7 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
-import { buildWorkout, slotOptions, dateKey } from './workout.js';
+import { buildWorkout, openDay, pickFor, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
-import { openPicker, closePicker, tidy, kitOf } from './picker.js';
+import { dayHtml, showPick, nextStop, stopAt, followScroll, tidy, kitOf } from './board.js';
 import { focusOn } from './focus.js';
 import { mountHome } from './home.js';
 
@@ -49,8 +49,8 @@ if (!THEMES.includes(theme)) theme = 'dark';
 function applyTheme() {
   const light = theme === 'light' || (theme === 'auto' && prefersLight.matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  // The stage on the home screen is dark in both themes, up to the very top.
-  const top = light && document.body.dataset.screen !== 'home' ? '#f0f3f0' : '#0b1612';
+  // The home screen and a day are dark in both themes, up to the very top.
+  const top = light && !['home', 'workout'].includes(document.body.dataset.screen) ? '#f0f3f0' : '#0b1612';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', top);
 }
 applyTheme();
@@ -80,11 +80,15 @@ const svgIcon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-h
    ============================================================ */
 let player = null;
 let stopHome = () => {};
+let stopDay = () => {}; // the day screen's scroll watcher
+let moveOn = 0;         // the timer that leaves a position once it is picked
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function releaseMedia() {
   if (player) { clearInterval(player.timer); player = null; }
   stopHome(); stopHome = () => {};
+  stopDay(); stopDay = () => {};
+  clearTimeout(moveOn);
 }
 
 function mountPlayer(box, e, demo) {
@@ -223,11 +227,12 @@ function goBack(parentHash) {
   else goReplace(parentHash);
 }
 
-function setBar(title, { back = null, home = false } = {}) {
+function setBar(title, { back = null, home = false, note = '' } = {}) {
   barEl.innerHTML = `
     <div class="bar-in">
       ${back ? `<button class="icon-btn" data-back="${back}" aria-label="Go back">${svgIcon('back')}</button>` : ''}
       ${title ? `<h1 class="bar-title ${back ? '' : 'is-mark'}">${title}</h1>` : ''}
+      ${note ? `<p class="bar-note" data-day-line>${note}</p>` : ''}
       ${home ? `<button class="icon-btn" data-theme-toggle aria-label="Theme: ${theme}. Tap to change.">${svgIcon(THEME_ICON[theme])}</button>
         <button class="icon-btn" data-go="#/s" aria-label="Search all exercises">${svgIcon('search')}</button>` : ''}
     </div>`;
@@ -417,50 +422,29 @@ async function screenDetail(gid, eid) {
 function dayLine(w) {
   const done = doneCount(w);
   const total = w.items.length;
-  const line = done === total ? 'Session complete. Well done.' : done ? `${done} of ${total} done` : `${total} exercises, in the order to do them`;
-  return w.filter !== 'All' ? `${line}, ${w.filter.toLowerCase()} first` : line;
+  const open = w.items.filter((it) => it.open).length;
+  if (open) return `${total - open} of ${total} picked`;
+  return done === total ? 'Session complete' : `${done} of ${total} done`;
 }
 
 async function screenWorkout(gid) {
   const mod = await loadGroup(gid);
   if (!mod) return goReplace('#/');
-  const { group, byId, demo } = mod;
+  const { group, byId } = mod;
 
   let w = loadWorkout(gid, byId);
   if (!w) {
     const filter = store.get(`gym.filter.${gid}`, 'All');
-    w = { date: dateKey(), filter, items: buildWorkout(mod, filter, lengthFor(mod)) };
+    w = { date: dateKey(), filter, items: openDay(buildWorkout(mod, filter, lengthFor(mod))) };
     saveWorkout(gid, w);
   }
-  setBar('', { back: `#/g/${gid}` });
+  setBar(`${group.name} Day`, { back: `#/g/${gid}`, note: dayLine(w) });
 
-  root.innerHTML = `
-    <div class="wrap day">
-      <header class="lead"><h1>${group.name} Day</h1>
-        <p data-day-line>${dayLine(w)}</p>
-        <div class="bars" aria-hidden="true">${w.items.map((it) => `<i class="${it.done ? 'on' : ''}"></i>`).join('')}</div>
-      </header>
-      <ol class="slots">
-        ${w.items.map((it, i) => {
-          const e = byId[it.id];
-          const n = slotOptions(mod, w.items, i).reduce((c, g) => c + g.options.length, 0);
-          return `<li class="slot ${it.done ? 'is-done' : ''}">
-            <span class="slot-num">${it.finisher ? '+1' : i + 1}</span>
-            <button class="ph slot-ph" ${focusOn(e.id)} data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${demo(e.id, 1)}" alt="" decoding="async"></button>
-            <div class="slot-body">
-              <button class="slot-name" data-go="#/g/${gid}/e/${e.id}">${tidy(e.name)}</button>
-              <span class="slot-sub">${it.finisher ? 'Bodyweight finisher' : `${MUSCLES[e.target].name}, ${patternLabel(e).toLowerCase()}`}<br><span class="${e.setsReps.length < 20 ? 'nb' : ''}">${e.setsReps}</span></span>
-              <button class="slot-more" data-options="${i}" aria-label="See all ${n} exercises for position ${it.finisher ? 'plus one' : i + 1}">See all ${n} options</button>
-            </div>
-            <button class="tick" data-tick="${i}" aria-pressed="${it.done}" aria-label="Mark ${e.name} ${it.done ? 'not done' : 'done'}">${svgIcon('check')}</button>
-          </li>`;
-        }).join('')}
-      </ol>
-      <div class="btn-row">
-        <button class="btn btn-ghost" data-regen="${gid}">Rebuild</button>
-        <button class="btn btn-ghost" data-clear="${gid}">Clear</button>
-      </div>
-    </div>`;
+  root.innerHTML = dayHtml(mod, w, gid, svgIcon);
+  stopDay();
+  stopDay = followScroll(root);
+  // A day opens where there is something to do.
+  return nextStop(w.items);
 }
 
 /* Attach the anatomy maps the markup asked for. */
@@ -546,6 +530,11 @@ function askFirst({ title, text, yes }) {
   });
 }
 
+function scrollToStop(stop) {
+  clearTimeout(moveOn);
+  stopAt(root, stop)?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+}
+
 const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
 
 /* ============================================================
@@ -627,42 +616,43 @@ document.addEventListener('click', async (ev) => {
     })) return;
     saveWorkout(gid, {
       date: dateKey(), filter,
-      items: buildWorkout(mod, filter, lengthFor(mod)),
+      items: openDay(buildWorkout(mod, filter, lengthFor(mod))),
     });
     go(`#/w/${gid}`);
     return;
   }
 
+  const jump = ev.target.closest('[data-num]');
+  if (jump) { scrollToStop(jump.dataset.num); return; }
+
+  const pick = ev.target.closest('[data-pick]');
   const tick = ev.target.closest('[data-tick]');
-  const more = ev.target.closest('[data-options]');
-  if (tick || more) {
+  if (tick || pick) {
     const gid = parseRoute().group;
     const mod = await loadGroup(gid);
     const w = loadWorkout(gid, mod?.byId);
     if (!mod || !w) return;
-    if (more) {
-      openPicker({
-        mod, items: w.items, at: +more.dataset.options, icon: svgIcon,
-        // `picked` marks a day the user shaped, which is asked about before it goes.
-        onPick: () => { w.picked = true; saveWorkout(gid, w); },
-        onClose: async () => {
-          if (parseRoute().name !== 'workout') return;
-          await screenWorkout(gid);
-          root.querySelector(`[data-options="${more.dataset.options}"]`)?.focus({ preventScroll: true, focusVisible: !ev.detail }); // the ring only for a keyboard
-        },
-      });
-      return;
+    if (pick) {
+      const i = +pick.dataset.at;
+      w.items = pickFor(mod, w.items, i, pick.dataset.pick, w.filter);
+      w.picked = true; // a day the user shaped is asked about before it goes
+      saveWorkout(gid, w);
+      showPick(root, mod, w, i, gid, svgIcon);
+      // The mark is seen first, and a page the user is already moving is left alone.
+      const y = scrollY;
+      clearTimeout(moveOn);
+      moveOn = setTimeout(() => { if (Math.abs(scrollY - y) < 8) scrollToStop(nextStop(w.items, i)); }, 550);
+    } else {
+      const i = +tick.dataset.tick;
+      const on = w.items[i].done = !w.items[i].done;
+      saveWorkout(gid, w);
+      // Changed in place: a redraw would replay every other tick's animation.
+      tick.setAttribute('aria-pressed', on);
+      tick.setAttribute('aria-label', `Mark ${mod.byId[w.items[i].id].name} ${on ? 'not done' : 'done'}`);
+      tick.classList.toggle('just', on);
+      tick.closest('.slot').classList.toggle('is-done', on);
     }
-    const i = +tick.dataset.tick;
-    const on = w.items[i].done = !w.items[i].done;
-    saveWorkout(gid, w);
-    // Changed in place: a redraw would replay every other tick's animation.
-    tick.setAttribute('aria-pressed', on);
-    tick.setAttribute('aria-label', `Mark ${mod.byId[w.items[i].id].name} ${on ? 'not done' : 'done'}`);
-    tick.classList.toggle('just', on);
-    tick.closest('.slot').classList.toggle('is-done', on);
-    root.querySelectorAll('.bars i')[i].classList.toggle('on', on);
-    root.querySelector('[data-day-line]').textContent = dayLine(w);
+    barEl.querySelector('[data-day-line]').textContent = dayLine(w);
     return;
   }
 
@@ -672,18 +662,18 @@ document.addEventListener('click', async (ev) => {
     const mod = await loadGroup(gid);
     const cur = loadWorkout(gid, mod.byId);
     const filter = cur?.filter ?? 'All';
-    // With nothing ticked or chosen nothing is lost, so Rebuild stays one tap.
+    // With nothing ticked or chosen nothing is lost, so it stays one tap.
     const ticked = doneCount(cur);
     if ((ticked || cur?.picked) && !await askFirst({
-      title: `Rebuild your ${mod.group.name} Day?`,
+      title: `Pick your ${mod.group.name} Day again?`,
       text: ticked
-        ? `You have ticked ${ticked} of ${cur.items.length}. New exercises replace this day, and your ticks are lost.`
-        : 'You chose exercises yourself in this day. New ones replace them.',
-      yes: 'Rebuild',
+        ? `You have ticked ${ticked} of ${cur.items.length}. You start again from position 1, and your ticks are lost.`
+        : 'You start again from position 1, and this list is cleared.',
+      yes: 'Pick again',
     })) return;
     saveWorkout(gid, {
       date: dateKey(), filter,
-      items: buildWorkout(mod, filter, lengthFor(mod)),
+      items: openDay(buildWorkout(mod, filter, lengthFor(mod))),
     });
     releaseMedia();
     await screenWorkout(gid);
@@ -750,7 +740,7 @@ addEventListener('scroll', () => {
 async function render({ back = false, instant = false } = {}) {
   places[shownDepth] = scrollY; // still the screen being left
   shownDepth = depth();
-  const top = back ? places[shownDepth] ?? 0 : 0;
+  const top = back ? places[shownDepth] ?? null : null;
   const from = tapped; tapped = null;
   const grow = from?.isConnected && parseRoute().name === 'detail' && document.startViewTransition && !reducedMotion.matches;
   if (!grow) {
@@ -777,19 +767,21 @@ let drawing = 0;
 async function draw(top) {
   const mine = ++drawing;
   releaseMedia();
-  closePicker();
   asking?.settle(false); // phone back while a question is open: keep the day
   const r = parseRoute();
   if (r.group) await loadGroup(r.group);
   if (mine !== drawing) return; // left again while the group was loading
   document.body.dataset.screen = r.name;
+  let start = 0;
   applyTheme();
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
-  else if (r.name === 'workout') await screenWorkout(r.group);
+  else if (r.name === 'workout') start = await screenWorkout(r.group);
   else if (r.name === 'search') await screenSearch();
   else screenHome();
-  if (mine === drawing) scrollTo({ top });
+  if (mine !== drawing) return;
+  scrollTo({ top: top ?? 0 });
+  if (top === null && start) stopAt(root, start)?.scrollIntoView();
 }
 
 // pushState does not fire hashchange, so popstate is the single source of

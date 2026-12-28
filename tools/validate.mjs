@@ -12,6 +12,7 @@ import { readdir, readFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { leadsWithCompound } from '../js/workout.js';
+import { framed } from '../js/frame.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MIN_PER_REGION = 10;
@@ -58,6 +59,7 @@ for (const file of groupFiles) {
     perRegion[e.target] = (perRegion[e.target] ?? 0) + 1;
 
     // Rule: real photo demonstrations, both frames, named by convention.
+    if (!framed(e.id)) note(`${gid}/${e.id}: missing from js/frame.js, so its clip cannot be framed`);
     for (const frame of [0, 1]) {
       if (!photos.has(`${e.id}-${frame}.jpg`)) note(`${gid}/${e.id}: missing img/lift/${e.id}-${frame}.jpg`);
     }
