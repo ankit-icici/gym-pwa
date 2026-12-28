@@ -247,7 +247,13 @@ function dayLabel(key) {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(y !== new Date().getFullYear() && { year: 'numeric' }) });
 }
-const progress = (w) => (doneCount(w) === w.items.length ? 'Finished' : `${doneCount(w)} of ${w.items.length} done`);
+/** How far a day is, in the same words everywhere: picked until every position is, then done. */
+const progress = (w, finished = 'Finished') => {
+  const total = w.items.length;
+  const open = w.items.filter((it) => it.open).length;
+  if (open) return `${total - open} of ${total} picked`;
+  return doneCount(w) === total ? finished : `${doneCount(w)} of ${total} done`;
+};
 
 /* Switching to a new version, on the home screen only: a day, a list or an
    open question is never disturbed. Someone using home keeps it until they put
@@ -271,7 +277,7 @@ function screenHome() {
   setBar('The Forge', { home: true });
   const groups = REGISTRY.filter((g) => g.ready).map((g) => {
     const w = loadWorkout(g.id);
-    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: w && { done: doneCount(w), total: w.items.length } };
+    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: w && { done: doneCount(w), total: w.items.length, line: progress(w) } };
   });
   homeTouched = false;
   if (switchVersion()) return;
@@ -419,14 +425,6 @@ async function screenDetail(gid, eid) {
   mountPlayer(document.getElementById('demo-box'), e, demo);
 }
 
-function dayLine(w) {
-  const done = doneCount(w);
-  const total = w.items.length;
-  const open = w.items.filter((it) => it.open).length;
-  if (open) return `${total - open} of ${total} picked`;
-  return done === total ? 'Session complete' : `${done} of ${total} done`;
-}
-
 async function screenWorkout(gid) {
   const mod = await loadGroup(gid);
   if (!mod) return goReplace('#/');
@@ -438,7 +436,7 @@ async function screenWorkout(gid) {
     w = { date: dateKey(), filter, items: openDay(buildWorkout(mod, filter, lengthFor(mod))) };
     saveWorkout(gid, w);
   }
-  setBar(`${group.name} Day`, { back: `#/g/${gid}`, note: dayLine(w) });
+  setBar(`${group.name} Day`, { back: `#/g/${gid}`, note: progress(w, 'Session complete') });
 
   root.innerHTML = dayHtml(mod, w, gid, svgIcon);
   stopDay();
@@ -508,7 +506,7 @@ function askFirst({ title, text, yes }) {
   const openedAt = performance.now();
   return new Promise((resolve) => {
     // Settles at once rather than on the dialog's own close event, which can
-    // arrive late: until it did, the next tap on Clear or Rebuild was ignored.
+    // arrive late: until it did, the next tap on Clear or Pick again was ignored.
     const settle = (answer) => {
       if (asking?.settle !== settle) return;
       asking = null;
@@ -530,10 +528,15 @@ function askFirst({ title, text, yes }) {
   });
 }
 
+const stayHere = () => { clearTimeout(moveOn); moveOn = 0; };
+
 function scrollToStop(stop) {
-  clearTimeout(moveOn);
+  stayHere();
   stopAt(root, stop)?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 }
+
+// Someone scrolling by hand is going somewhere else, so the page stays with them.
+for (const kind of ['touchmove', 'wheel']) addEventListener(kind, stayHere, { passive: true });
 
 const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
 
@@ -634,14 +637,15 @@ document.addEventListener('click', async (ev) => {
     if (!mod || !w) return;
     if (pick) {
       const i = +pick.dataset.at;
+      // Tapping the same clip again does not restart the wait.
+      if (moveOn && !w.items[i].open && w.items[i].id === pick.dataset.pick) return;
       w.items = pickFor(mod, w.items, i, pick.dataset.pick, w.filter);
       w.picked = true; // a day the user shaped is asked about before it goes
       saveWorkout(gid, w);
       showPick(root, mod, w, i, gid, svgIcon);
       // The mark is seen first, and a page the user is already moving is left alone.
-      const y = scrollY;
       clearTimeout(moveOn);
-      moveOn = setTimeout(() => { if (Math.abs(scrollY - y) < 8) scrollToStop(nextStop(w.items, i)); }, 550);
+      moveOn = setTimeout(() => scrollToStop(nextStop(w.items, i)), 550);
     } else {
       const i = +tick.dataset.tick;
       const on = w.items[i].done = !w.items[i].done;
@@ -652,7 +656,7 @@ document.addEventListener('click', async (ev) => {
       tick.classList.toggle('just', on);
       tick.closest('.slot').classList.toggle('is-done', on);
     }
-    barEl.querySelector('[data-day-line]').textContent = dayLine(w);
+    barEl.querySelector('[data-day-line]').textContent = progress(w, 'Session complete');
     return;
   }
 

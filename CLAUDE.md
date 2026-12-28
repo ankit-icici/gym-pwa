@@ -163,8 +163,8 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
   the user asked for it as a "+1", so it is not one of the N exercises and the
   length selector does not count it.
 - **Ask before a day is lost** (asked for on December 27, 2026, for Clear and
-  Rebuild). `askFirst()` in `js/app.js`. The exact triggers are Claude's
-  choice: Clear always asks; Rebuild asks once anything is ticked or an
+  what is now Pick again). `askFirst()` in `js/app.js`. The exact triggers are Claude's
+  choice: Clear always asks; Pick again asks once anything is ticked or an
   exercise was chosen by hand (`picked` on the saved day); Build, on the group
   screen, asks the same of an unfinished day it would replace.
 - **A day is saved under the phone's own date**, via `dateKey()` in
@@ -277,7 +277,7 @@ selections are made". So (`js/board.js`, fed by `slotOptions`):
   a stand-in that sets the muscle, and does not block it elsewhere. `pickFor`
   replaces a stand-in that somebody picks for another position. Days saved
   before v25 have no `open` and go straight to the list.
-- Only a bodyweight finisher can show fewer than four (Shoulders owns two).
+- Only a bodyweight finisher can show fewer than four: Shoulders owns two, Arms three.
 - A day built for one kind of equipment leads with it. Where nothing with it is
   recommended, the first clip is the builder's own choice and says "Cable
   pick" and so on, never Recommended.
@@ -341,7 +341,7 @@ the time. For side abs the cable twists sit above the weighted side bend because
 Yates avoided weighted side work for the sake of his waist.
 
 Saved workouts are left alone — an in-progress day built by an older version
-keeps its shape until the user hits Rebuild or Clear, rather than being
+keeps its shape until the user hits Pick again or Clear, rather than being
 silently rewritten underneath them.
 
 Both rules degrade on their own rather than needing special cases. A muscle
@@ -596,5 +596,5 @@ an uninstalled browser; the service worker precaches with `cache: 'reload'` so
 a CACHE bump always fetches fresh files.
 
 A saved workout is never rewritten underneath the user. An in-progress day
-built by an older version keeps its shape until they hit Rebuild or Clear — so
+built by an older version keeps its shape until they hit Pick again or Clear — so
 after changing the builder, clear `localStorage` before judging the output.

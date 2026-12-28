@@ -27,7 +27,7 @@ button:active { opacity: .7; }
 ::selection { background: var(--mark); color: var(--bg); }
 [hidden] { display: none !important; }
 /* Two lines share the words, so none is left alone on the second. */
-.row-name, .cues li, .also, .muscle p, .empty { text-wrap: balance; }
+.row-name, .slot-name, .cues li, .also, .muscle p, .empty { text-wrap: balance; }
 main { flex: 1; display: flex; flex-direction: column; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--pad); }
 small { font-size: 14px; color: var(--text-2); }
@@ -173,7 +173,7 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
 .num { flex: 1; height: 49px; text-align: center; font-size: 19px; color: var(--text-2); border-top: 2px solid transparent; margin-top: -1px; font-variant-numeric: tabular-nums; } .num:focus-visible { outline-offset: -5px; }
 .num.is-set { color: var(--mark); } .num-list { font-size: 17px; }
 .num[aria-current] { border-color: var(--mark); font-weight: var(--strong); }
-@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 300px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 210px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } }
 
 /* ---------- home ----------
    The stage is dark in both themes, like the photographs. The app bar lies on it. */
@@ -227,7 +227,7 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
 /* ---------- the question before a day is lost ---------- */
 .ask::backdrop { background: rgba(0, 0, 0, .6); }
 @keyframes up { from { transform: translateY(40%); opacity: 0; } }
-.ask { width: min(calc(100vw - 2 * var(--pad)), 400px); padding: 0; background: var(--raise); border-radius: 6px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .6); }
+.ask { color: var(--text); border: 0; width: min(calc(100vw - 2 * var(--pad)), 400px); padding: 0; background: var(--raise); border-radius: 6px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .6); }
 .ask[open] { animation: up .4s var(--ease); } .ask-in { padding: 24px 20px 20px; }
 .ask h2 { font-size: 22px; line-height: 1.2; font-weight: var(--strong); } .ask p { margin-top: 8px; color: var(--text-2); } .ask .btn { padding: 0 8px; }
 

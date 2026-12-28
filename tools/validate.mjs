@@ -110,7 +110,7 @@ for (const file of groupFiles) {
   }
 
   /*
-   * Rule: every muscle has a researched ranking, so "Top recommended" can never
+   * Rule: every muscle has a researched ranking, so a position can never
    * be empty, name something that is not there, or put a fly where a press
    * belongs. A finisher is always bodyweight.
    */

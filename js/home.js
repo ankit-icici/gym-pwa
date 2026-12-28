@@ -25,17 +25,17 @@ const icon = (id) => {
   return `<svg viewBox="${box}" aria-hidden="true">${parts.map(([k, d]) => `<path class="${k === id ? 'is-it' : ''}" d="${d}"/>`).join('')}</svg>`;
 };
 
-const short = ({ done, total }) => (done === total ? 'Finished' : `${done} of ${total}`);
+const short = ({ line }) => line.replace(/ (done|picked)$/, '');
 
 /* A saved day is one tap away, and so is the group's own list of exercises. */
 const actions = ({ id, name, count, day }, chevron) => (day ? `
-  <button class="btn go" data-go="#/w/${id}"><span>${day.done === day.total ? 'Your' : 'Continue'} ${name} Day<small>${short(day)}${day.done === day.total ? '' : ' done'}</small></span></button>
+  <button class="btn go" data-go="#/w/${id}"><span>${day.done === day.total ? 'Your' : 'Continue'} ${name} Day<small>${day.line}</small></span></button>
   <button class="btn btn-ghost" data-go="#/g/${id}" aria-label="All ${name} exercises">Exercises</button>`
   : `<button class="btn go" data-go="#/g/${id}"><span>Train ${name}</span><small>${count} exercises</small>${chevron}</button>`);
 
 /**
  * Draws the stage in `root` and starts it. `groups` are { id, name, count,
- * day: null | { done, total } }. It plays through the groups until it is
+ * day: null | { done, total, line } }. It plays through the groups until it is
  * touched, unless `still`. Returns a function that stops it.
  */
 export function mountHome(root, groups, { first = 0, still = false, chevron = '', onShow = () => {} }) {
