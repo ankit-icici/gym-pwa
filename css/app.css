@@ -173,7 +173,7 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
 .num { flex: 1; height: 49px; text-align: center; font-size: 19px; color: var(--text-2); border-top: 2px solid transparent; margin-top: -1px; font-variant-numeric: tabular-nums; } .num:focus-visible { outline-offset: -5px; }
 .num.is-set { color: var(--mark); } .num-list { font-size: 17px; }
 .num[aria-current] { border-color: var(--mark); font-weight: var(--strong); }
-@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 210px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 210px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="1"] { grid-template-columns: 1fr; } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } }
 
 /* ---------- home ----------
    The stage is dark in both themes, like the photographs. The app bar lies on it. */
