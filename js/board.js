@@ -1,12 +1,12 @@
 /*
- * js/board.js: a day, one screen per position. Each screen plays the four best
- * exercises for that place side by side; tap one and the next open position
- * comes up. Once every position is picked, the whole day is listed at the end.
+ * js/board.js: a day, one screen at a time. Each position is a screen of its own
+ * that plays the four best exercises for that place side by side; tap one and
+ * the next open position slides in. Once every position is picked, the last
+ * screen shows the whole day as large clips, all playing, to train from.
  */
 import { MUSCLES } from './anatomy.js';
 import { slotOptions } from './workout.js';
 import { frameOn } from './frame.js';
-import { focusOn } from './focus.js';
 
 /** Keep short hyphenated words whole, so a name never breaks as “Pull- / Up”. */
 export const tidy = (name) => name.replace(/\S+-\S+/g, (w) => (w.length < 11 ? `<span class="nb">${w}</span>` : w));
@@ -16,12 +16,15 @@ export const kitOf = (e) => e.kit ?? e.equipment;
 
 const num = (it, i) => (it.finisher ? '+1' : i + 1);
 
+/* The two photographs of a lift, alternating, sized so the lifter is whole. */
+const film = (e, demo) => `<span class="clip-ph" ${frameOn(e.id)}><img class="clip-back" src="${demo(e.id, 0)}" alt=""><span class="clip-in"><img src="${demo(e.id, 0)}" alt="" decoding="async"><img class="f1" src="${demo(e.id, 1)}" alt="" decoding="async"></span></span>`;
+const long = (e) => (e.name.length > 17 ? 'data-long' : '');
+
 function clip({ e, top }, i, chosen, { demo, icon }) {
-  const [a, b] = [demo(e.id, 0), demo(e.id, 1)];
-  return `<button class="clip ${chosen ? 'is-on' : ''}" data-pick="${e.id}" data-at="${i}" aria-pressed="${chosen}" ${e.name.length > 17 ? 'data-long' : ''}>
-      <span class="clip-ph" ${frameOn(e.id)}><img class="clip-back" src="${a}" alt=""><span class="clip-in"><img src="${a}" alt="" decoding="async"><img class="f1" src="${b}" alt="" decoding="async"></span></span>
+  return `<button class="clip ${chosen ? 'is-on' : ''} ${top ? 'is-top' : ''}" data-pick="${e.id}" data-at="${i}" aria-pressed="${chosen}" ${long(e)}>
+      ${film(e, demo)}
       <span class="clip-tick">${icon('check')}</span>
-      <span class="clip-text"><span class="clip-tag">${top ? 'Recommended' : `${e.equipment} pick`}</span>
+      <span class="clip-text">${top ? '<span class="clip-tag">Recommended</span>' : ''}
         <span class="clip-name">${tidy(e.name)}</span><span class="clip-kit">${kitOf(e)}</span></span>
     </button>`;
 }
@@ -38,21 +41,18 @@ function clips(mod, items, i, icon, filter) {
 
 const isSet = (items) => items.every((it) => !it.open);
 
-/* The whole day, to train from. */
-const list = (mod, items, gid, icon) => `
-      <h2>Your day, in order</h2>
-      <ol class="slots">
+/* The whole day, to train from: every exercise as a large clip, all playing. */
+const wholeDay = (mod, items, gid, icon) => `
+      <h2 tabindex="-1">Your full day</h2>
+      <ol class="wall">
         ${items.map((it, i) => {
           const e = mod.byId[it.id];
-          return `<li class="slot ${it.done ? 'is-done' : ''}">
-            <span class="slot-num">${num(it, i)}</span>
-            <button class="ph slot-ph" ${focusOn(e.id)} data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}"><img src="${mod.demo(e.id, 1)}" alt="" decoding="async"></button>
-            <div class="slot-body">
-              <button class="slot-name" data-go="#/g/${gid}/e/${e.id}">${tidy(e.name)}</button>
-              <span class="slot-sub">${e.setsReps}</span>
-              <button class="slot-more" data-num="${i}" aria-label="Change ${e.name}">Change</button>
-            </div>
+          return `<li class="clip done-clip ${it.done ? 'is-done' : ''}" ${long(e)}>
+            <button class="clip-how" data-go="#/g/${gid}/e/${e.id}" aria-label="See how to do ${e.name}">${film(e, mod.demo)}</button>
+            <span class="clip-num">${num(it, i)}</span>
             <button class="tick" data-tick="${i}" aria-pressed="${it.done}" aria-label="Mark ${e.name} ${it.done ? 'not done' : 'done'}">${icon('check')}</button>
+            <div class="clip-text"><span class="clip-name">${tidy(e.name)}</span><span class="clip-kit">${e.setsReps}</span></div>
+            <button class="clip-change" data-num="${i}" aria-label="Change ${e.name}">Change</button>
           </li>`;
         }).join('')}
       </ol>
@@ -66,25 +66,61 @@ export function dayHtml(mod, { items, filter }, gid, icon) {
   return `<div class="day">
     ${items.map((it, i) => `
     <section class="pos-screen" data-screen-at="${i}">
-      <h2><span>${num(it, i)}</span>${it.finisher ? 'Bodyweight finisher' : MUSCLES[mod.byId[it.id].target].name}</h2>
+      <h2 tabindex="-1"><span>${num(it, i)}</span>${it.finisher ? 'Bodyweight finisher' : MUSCLES[mod.byId[it.id].target].name}</h2>
       ${clips(mod, items, i, icon, filter)}
     </section>`).join('')}
-    <section class="day-list" data-screen-at="list" ${set ? '' : 'hidden'}>${set ? list(mod, items, gid, icon) : ''}</section>
+    <section class="day-all" data-screen-at="all">${set ? wholeDay(mod, items, gid, icon) : ''}</section>
     <nav class="nums" aria-label="Positions in your day">
       ${items.map((it, i) => `<button class="num ${it.open ? '' : 'is-set'}" data-num="${i}" aria-label="Position ${it.finisher ? 'plus one' : i + 1}${it.open ? '' : ', picked'}">${num(it, i)}</button>`).join('')}
-      <button class="num num-list" data-num="list" ${set ? '' : 'hidden'}>List</button>
+      <button class="num num-all" data-num="all" ${set ? '' : 'hidden'}>All</button>
     </nav>
   </div>`;
 }
 
-/** Where a day opens, and where a pick leads: the next open position, or the list. */
+/** Where a day opens, and where a pick leads: the next open position, or the whole day. */
 export function nextStop(items, from = -1) {
   const later = items.findIndex((it, i) => i > from && it.open);
   const any = later < 0 ? items.findIndex((it) => it.open) : later;
-  return any < 0 ? 'list' : any;
+  return any < 0 ? 'all' : any;
 }
 
-export const stopAt = (root, stop) => root.querySelector(`[data-screen-at="${stop}"]`);
+const stopAt = (root, stop) => root.querySelector(`[data-screen-at="${stop}"]`);
+const place = (el) => (el.dataset.screenAt === 'all' ? 99 : +el.dataset.screenAt);
+
+/**
+ * Bring one screen of the day on, in place of the one showing. With `slide` it
+ * comes in from the right, or from the left when it is an earlier position.
+ */
+export function showStop(root, stop, { slide = false, top = 0 } = {}) {
+  const next = stopAt(root, stop);
+  const now = root.querySelector('.is-now');
+  if (now === next) return;
+  // One move at a time: a new one finishes the last on the spot.
+  for (const el of root.querySelectorAll('.day > section')) el.getAnimations().forEach((a) => a.finish());
+  const from = scrollY;
+  now?.classList.remove('is-now');
+  next.classList.add('is-now');
+  scrollTo(0, top);
+  for (const b of root.querySelectorAll('.num')) {
+    if (b.dataset.num === String(stop)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+  }
+  if (now) next.querySelector('h2').focus({ preventScroll: true });
+  // The clips after this one are drawn ahead, so they slide in complete.
+  for (const im of next.nextElementSibling?.querySelectorAll?.('img') ?? []) im.decode().catch(() => {});
+  if (!slide || !now || !next.animate) return;
+  const day = root.querySelector('.day');
+  const way = place(next) > place(now) ? 100 : -100;
+  const move = { duration: 340, easing: 'cubic-bezier(.22, .8, .24, 1)' };
+  now.classList.add('is-leaving');
+  now.style.top = `${top - from}px`;
+  day.classList.add('is-moving'); // a tap meant for the last screen must not land on this one
+  now.animate([{ transform: 'none' }, { transform: `translateX(${-way}%)` }], move);
+  next.animate([{ transform: `translateX(${way}%)` }, { transform: 'none' }], move).onfinish = () => {
+    now.classList.remove('is-leaving');
+    now.style.top = '';
+    if (!root.querySelector('.is-leaving')) day.classList.remove('is-moving');
+  };
+}
 
 /** After a pick: mark it in place, so nothing jumps under the thumb, and give
     the other positions new clips where the pick changed what suits them. */
@@ -104,22 +140,6 @@ export function showPick(root, mod, { items, filter }, at, gid, icon) {
     }
   });
   if (!isSet(items)) return;
-  const end = stopAt(root, 'list');
-  end.innerHTML = list(mod, items, gid, icon);
-  end.hidden = root.querySelector('.num-list').hidden = false;
-}
-
-/** Marks the number of the position on screen. Returns a function that stops. */
-export function followScroll(root) {
-  const nums = [...root.querySelectorAll('.num')];
-  const secs = [...root.querySelectorAll('[data-screen-at]')];
-  const mark = () => {
-    const mid = innerHeight * 0.45;
-    const now = secs.findIndex((s) => !s.hidden && s.getBoundingClientRect().bottom > mid);
-    nums.forEach((b, i) => (i === now ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-  };
-  addEventListener('scroll', mark, { passive: true });
-  addEventListener('resize', mark);
-  mark();
-  return () => { removeEventListener('scroll', mark); removeEventListener('resize', mark); };
+  stopAt(root, 'all').innerHTML = wholeDay(mod, items, gid, icon);
+  root.querySelector('.num-all').hidden = false;
 }

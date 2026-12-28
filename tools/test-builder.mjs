@@ -20,8 +20,9 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   buildWorkout, slotAlternatives, slotOptions, openDay, pickFor, recommended, regionSequence, slotCounts, orderDay, repBucket,
-  leadsWithCompound, dateKey,
+  leadsWithCompound, dateKey, withAbs,
 } from '../js/workout.js';
+import { variantOf } from '../js/variants.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LENGTHS = [4, 5, 6];
@@ -39,7 +40,9 @@ const note = (msg) => { if (!seen.has(msg)) { seen.add(msg); problems.push(msg);
 
 const groupFiles = (await readdir(path.join(ROOT, 'js/data'))).filter((f) => f.endsWith('.js'));
 const mods = [];
-for (const file of groupFiles) mods.push(await import(path.join(ROOT, 'js/data', file)));
+const core = await import(path.join(ROOT, 'js/data/core.js'));
+for (const file of groupFiles) mods.push(withAbs(await import(path.join(ROOT, 'js/data', file)), core));
+const lines = (ids) => new Set(ids.map(variantOf));
 
 for (const mod of mods) {
   const { group, byId, exercises } = mod;
@@ -75,8 +78,8 @@ for (const mod of mods) {
 
         /* Length: the chosen number, plus the bonus on top of it. */
         if (main.length !== len) note(`${where}: ${main.length} exercises, expected ${len}`);
-        if (new Set(items.map((it) => it.id)).size !== items.length) {
-          note(`${where}: the same exercise twice in one day`);
+        if (lines(items.map((it) => it.id)).size !== items.length) {
+          note(`${where}: an exercise and its variant in one day`);
         }
 
         /* The bodyweight finisher. Filtered to Bodyweight the day can legitimately
@@ -119,23 +122,35 @@ for (const mod of mods) {
           }
         }
 
-        /* Picking a day from scratch, in any order: four clips each time, the
-           pick kept, nothing in the day twice, the muscles as planned. */
-        {
+        /* Picking a day from scratch, in any order. The owner, December 28, 2026:
+           one tag, on the best; never two variants together; nothing picked
+           offered again in any variant. Four clips, or fewer only where the
+           muscle has no other different exercise left. */
+        for (const order of ['forward', 'random']) {
           let day = openDay(items);
-          for (const i of day.map((_, k) => k).sort(() => Math.random() - 0.5)) {
+          const turns = day.map((_, k) => k);
+          if (order === 'random') turns.sort(() => Math.random() - 0.5);
+          for (const i of turns) {
             const four = slotOptions(mod, day, i, filter);
-            const taken = day.filter((it, k) => k !== i && !it.open).map((it) => it.id);
-            if (!day[i].finisher && four.length !== 4) note(`${where}: picking slot ${i + 1} shows ${four.length} clips`);
-            if (!four.length || four.some((o) => taken.includes(o.e.id))) note(`${where}: picking slot ${i + 1} offers one already picked, or nothing`);
-            if (filter === 'All' && four.some((o) => !o.top)) note(`${where}: picking slot ${i + 1} shows something not recommended`);
-            if (filter !== 'All' && !day[i].finisher && byId[day[i].id].equipment === filter && four[0]?.e.equipment !== filter) note(`${where}: picking slot ${i + 1} does not lead with ${filter}`);
+            const at = `${where}: picking slot ${i + 1}`;
+            const taken = lines(day.filter((it, k) => k !== i && !it.open).map((it) => it.id));
+            const muscle = byId[day[i].id].target;
+            const left = [...lines(exercises.filter((e) => e.target === muscle).map((e) => e.id))].filter((l) => !taken.has(l)).length;
+            if (four.length !== (day[i].finisher ? 4 : Math.min(4, left))) note(`${at} shows ${four.length} clips, ${left} different ones left`);
+            if (four.length < 2) note(`${at} leaves no choice (${muscle})`);
+            if (lines(four.map((o) => o.e.id)).size !== four.length) note(`${at} shows two variants of one exercise`);
+            if (four.some((o) => taken.has(variantOf(o.e.id)))) note(`${at} offers one already picked, or a variant of it`);
+            if (four.filter((o) => o.top).length !== 1 || !four[0]?.top) note(`${at} must tag the first clip, and only that`);
+            if (filter !== 'All' && !day[i].finisher && four[0]?.e.equipment !== filter
+              && exercises.some((e) => e.target === muscle && e.equipment === filter && !taken.has(variantOf(e.id)))) note(`${at} does not lead with ${filter}`);
             if (!four.length) break;
-            const id = four[Math.floor(Math.random() * four.length)].e.id;
+            const { id } = four[Math.floor(Math.random() * four.length)].e;
             day = pickFor(mod, day, i, id, filter);
-            if (day[i].id !== id || day[i].open) note(`${where}: a pick for slot ${i + 1} did not hold`);
+            if (day[i].id !== id || day[i].open) note(`${at}: the pick did not hold`);
+            const again = slotOptions(mod, day, i, filter).map((o) => o.e.id).join();
+            if (again !== four.map((o) => o.e.id).join()) note(`${at}: the clips change once one is picked`);
           }
-          if (new Set(day.map((it) => it.id)).size !== day.length) note(`${where}: a picked day holds an exercise twice`);
+          if (lines(day.map((it) => it.id)).size !== day.length) note(`${where}: a picked day holds two variants of one exercise`);
           if (day.some((it, k) => !it.finisher && byId[it.id].target !== byId[items[k].id].target)) note(`${where}: a pick changed a position's muscle`);
         }
 
@@ -150,23 +165,15 @@ for (const mod of mods) {
           if (items[i].finisher && alts.some((e) => e.equipment !== 'Bodyweight')) {
             note(`${where}: finisher swaps to non-bodyweight work`);
           }
-          /* Four clips for every position, each once, the chosen one included. */
-          const shown = slotOptions(mod, items, i);
-          const ids = shown.map((o) => o.e.id);
-          // A group can own fewer than four bodyweight movements to finish on.
-          const free = mod.exercises.filter((e) => (items[i].finisher ? e.equipment === 'Bodyweight' : e.target === byId[items[i].id].target)
-            && !items.some((it, k) => k !== i && it.id === e.id)).length;
-          if (shown.length !== Math.min(4, free) || (!items[i].finisher && shown.length !== 4)) note(`${where}: slot ${i + 1} shows ${shown.length} clips, ${free} could go there`);
-          if (new Set(ids).size !== ids.length) note(`${where}: slot ${i + 1} shows an exercise twice`);
+          /* The chosen one is always among the clips, and none is in the day. */
+          const ids = slotOptions(mod, items, i).map((o) => o.e.id);
           if (!ids.includes(items[i].id)) note(`${where}: slot ${i + 1} hides the chosen exercise`);
-          if (items.some((it, k) => k !== i && ids.includes(it.id))) note(`${where}: slot ${i + 1} offers one already in the day`);
+          if (items.some((it, k) => k !== i && lines(ids).has(variantOf(it.id)))) note(`${where}: slot ${i + 1} offers one already in the day`);
           /* A day built with no filter is made of recommendations, never chance. */
           const best = recommended(mod, items, i).map((e) => e.id);
-          if (shown.some((o) => best.includes(o.e.id) && !o.top)) note(`${where}: slot ${i + 1} does not mark a recommendation`);
           if (filter === 'All' && !best.includes(items[i].id)) {
             note(`${where}: built "${items[i].id}" into slot ${i + 1}, where it is not a top choice`);
           }
-          if (filter === 'All' && shown.some((o) => !o.top)) note(`${where}: slot ${i + 1} shows something not recommended`);
         }
       }
     }
@@ -180,7 +187,6 @@ for (const mod of mods) {
    */
   const days = new Set();
   let spread = 0;
-  const openers = {};
   let anchored = 0;
   /* A day is built around one heavy compound — but only muscles that lead with
      compounds can supply one, and abs and calves honestly cannot. */
@@ -191,24 +197,25 @@ for (const mod of mods) {
     days.add(day.map((it) => it.id).join(','));
     const kinds = new Set(day.map((it) => byId[it.id].equipment).filter((q) => LOADED.includes(q)));
     if (kinds.size >= 3) spread++;
-    const met = new Set();
-    for (const it of day) {
-      const { target } = byId[it.id];
-      if (it.finisher || met.has(target)) continue;
-      met.add(target);
-      openers[target] ??= {};
-      openers[target][it.id] = (openers[target][it.id] ?? 0) + 1;
-    }
     const main6 = day.filter((it) => !it.finisher).map((it) => byId[it.id]);
     if (main6.some((e) => e.pattern === 'compound' && repBucket(e) === 'heavy')) anchored++;
   }
-  /* The ranking has to show in what gets built: the first choice for a muscle
-     turns up regularly, and nothing takes the place over. */
-  for (const [region, tally] of Object.entries(openers)) {
-    const lead = group.best[region].first[0];
-    if ((tally[lead] ?? 0) < 24) note(`${gid}: "${lead}" is the first choice for ${region} but opens it on only ${(tally[lead] ?? 0) / 2}% of days`);
-    for (const [id, n] of Object.entries(tally)) {
-      if (n > 150) note(`${gid}: "${id}" opens ${region} on ${n / 2}% of days, so Rebuild hardly changes it`);
+  /* The ranking has to show in what is offered: where a muscle comes first in
+     the day, the tag is on its researched first choice (or `late` choice), so
+     long as no variant of it has been picked. */
+  for (let draw = 0; draw < 200; draw++) {
+    let day = openDay(buildWorkout(mod, 'All', 6));
+    const met = new Set();
+    for (let i = 0; i < day.length; i++) {
+      const { target } = byId[day[i].id];
+      const [best] = slotOptions(mod, day, i);
+      if (!day[i].finisher && !met.has(target)) {
+        const taken = lines(day.slice(0, i).map((it) => it.id));
+        const lead = [group.best[target].first, group.best[target].late ?? []].map((ids) => ids.find((id) => !taken.has(variantOf(id))));
+        if (!lead.includes(best.e.id)) note(`${gid}: slot ${i + 1} opens ${target} by recommending "${best.e.id}", not ${lead[0]}`);
+        met.add(target);
+      }
+      day = pickFor(mod, day, i, best.e.id);
     }
   }
   /* Lower than it was: a machine press is a sound way to open shoulders. */

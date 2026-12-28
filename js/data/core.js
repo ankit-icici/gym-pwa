@@ -36,11 +36,11 @@ export const group = {
     upper_abs: {
       first: [
         "cable-crunch", "machine-crunch", "decline-crunch", "ab-rollout", "ball-crunch",
-        "sit-up", "crunch",
+        "sit-up", "crunch", "dead-bug",
       ],
       next: [
         "ball-crunch", "machine-crunch", "decline-crunch", "cable-crunch", "crunch",
-        "legs-up-crunch", "ab-rollout",
+        "legs-up-crunch", "ab-rollout", "plank", "dead-bug",
       ],
     },
     obliques: {
@@ -311,6 +311,12 @@ export const exercises = [
     secondary: ["abs"],
     level: "Beginner", setsReps: "3 × 20 total",
     cues: ["Hips still, only the ribs move", "Bring one elbow towards the other knee", "Slow on the way up"],
+  },
+  {
+    id: "dead-bug", name: "Dead Bug",
+    equipment: "Bodyweight", target: "upper_abs", pattern: "isolation",
+    secondary: [], level: "Beginner", setsReps: "3 × 8–12 each side",
+    cues: ["Press your lower back into the floor", "Lower one leg and the opposite arm", "Breathe out as they go down"],
   },
 ];
 

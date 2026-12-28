@@ -29,23 +29,24 @@ export const group = {
       first: [
         "seated-dumbbell-press", "machine-shoulder-press", "smith-shoulder-press",
         "seated-barbell-press", "overhead-barbell-press", "arnold-press",
-        "standing-dumbbell-press",
+        "standing-dumbbell-press", "one-arm-landmine-press", "push-press",
       ],
       next: [
         "cable-front-raise", "front-raise", "machine-shoulder-press", "arnold-press",
-        "cable-shoulder-press", "standing-dumbbell-press",
+        "cable-shoulder-press", "standing-dumbbell-press", "handstand-push-up",
+        "one-arm-landmine-press",
       ],
     },
     side_delts: {
       first: [
         "dumbbell-lateral-raise", "cable-lateral-raise", "seated-lateral-raise",
         "incline-lateral-raise", "one-arm-lateral-raise", "seated-cable-lateral-raise",
-        "upright-barbell-row",
+        "upright-barbell-row", "lateral-to-front-raise", "dumbbell-scaption",
       ],
       next: [
         "cable-lateral-raise", "dumbbell-lateral-raise", "incline-lateral-raise", "seated-lateral-raise",
         "seated-cable-lateral-raise", "one-arm-lateral-raise", "upright-barbell-row",
-        "lying-lateral-raise", "partial-lateral-raise",
+        "lying-lateral-raise", "partial-lateral-raise", "lateral-to-front-raise", "dumbbell-scaption",
       ],
     },
     traps: {
@@ -55,7 +56,7 @@ export const group = {
       ],
       next: [
         "upright-cable-row", "cable-shrug", "behind-the-back-shrug", "dumbbell-shrug",
-        "dumbbell-upright-row", "machine-shrug",
+        "dumbbell-upright-row", "machine-shrug", "sumo-high-pull",
       ],
     },
     finisher: [
@@ -300,6 +301,30 @@ export const exercises = [
     secondary: ["lats", "rhomboids"],
     level: "Beginner", setsReps: "3 × 8–12",
     cues: ["Dead hang, arms straight", "Lift the body by squeezing the blades down", "Small range, huge carryover to pull-ups"],
+  },
+  {
+    id: "one-arm-landmine-press", name: "One-Arm Landmine Press",
+    equipment: "Barbell", target: "front_delts", pattern: "compound",
+    secondary: ["triceps", "chest"], level: "Intermediate", setsReps: "3 × 8–12 each side",
+    cues: ["Lean slightly into the bar", "Press up and forward, not straight up", "Keep your ribs down"],
+  },
+  {
+    id: "lateral-to-front-raise", name: "Lateral to Front Raise",
+    equipment: "Dumbbell", target: "side_delts", pattern: "isolation",
+    secondary: ["traps"], level: "Beginner", setsReps: "3 × 10–12",
+    cues: ["Raise to the front, open out to the sides", "Hands no higher than the shoulders", "Go lighter than for a normal raise"],
+  },
+  {
+    id: "dumbbell-scaption", name: "Dumbbell Scaption",
+    equipment: "Dumbbell", target: "side_delts", pattern: "isolation",
+    secondary: ["traps"], level: "Beginner", setsReps: "3 × 12–15",
+    cues: ["Arms a little forward of straight out", "Thumbs point up", "Stop at shoulder height"],
+  },
+  {
+    id: "sumo-high-pull", name: "Kettlebell High Pull",
+    equipment: "Dumbbell", kit: "Kettlebell", target: "traps", pattern: "compound",
+    secondary: ["glutes", "quads", "shoulders"], level: "Intermediate", setsReps: "3 × 10–12",
+    cues: ["Wide stance, chest up", "Hips drive the weight, arms finish", "Elbows end above the hands"],
   },
 ];
 

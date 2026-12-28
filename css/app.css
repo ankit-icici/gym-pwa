@@ -108,15 +108,18 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .an-muscle.is-secondary { fill: var(--mark); opacity: .35; } .an-muscle.is-primary { fill: var(--mark); opacity: 1; }
 .cues li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; } .cues li:last-child { border: 0; }
 
-/* ---------- a day: one screen of four clips per position ----------
+/* ---------- a day: one screen at a time, four clips per position ----------
    Dark in both themes, like the stage on the home screen. */
 [data-screen="workout"] { --bg: #0b1612; --raise: #14231d; --line: #263a32; --text: #eef3ec; --text-2: #a6b8ae; --mark: #dcc48c; --btn: #eef3ec; --btn-text: #0b1612; color-scheme: dark; }
-html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y proximity; scroll-padding-top: calc(52px + env(safe-area-inset-top)); }
+html:has([data-screen="workout"]) { background: #0b1612; }
 [data-screen="workout"] main { padding-bottom: 0; }
 [data-screen="workout"] .bar-in { max-width: var(--maxw); }
 .bar-note { white-space: nowrap; padding: 0 12px 0 14px; color: var(--text-2); font-size: 15px; line-height: 1.2; }
 .day { --nums: calc(50px + env(safe-area-inset-bottom)); width: 100%; max-width: var(--maxw); margin: 0 auto; padding-bottom: var(--nums); }
-.pos-screen { content-visibility: auto; display: flex; flex-direction: column; scroll-snap-align: start; height: calc(100vh - 52px - env(safe-area-inset-top) - var(--nums)); height: calc(100svh - 52px - env(safe-area-inset-top) - var(--nums)); min-height: 430px; }
+.day { position: relative; overflow-x: clip; }
+.day > section:not(.is-now, .is-leaving) { display: none; } .day > .is-leaving { position: absolute; inset: 0 0 auto; }
+.day.is-moving > section { pointer-events: none; will-change: transform; } .day h2:focus { outline: none; }
+.pos-screen { display: flex; flex-direction: column; height: calc(100vh - 52px - env(safe-area-inset-top) - var(--nums)); height: calc(100svh - 52px - env(safe-area-inset-top) - var(--nums)); min-height: 430px; }
 .pos-screen h2 { display: flex; align-items: baseline; gap: 10px; padding: 2px var(--pad) 8px; font: 300 26px/1.1 var(--font); letter-spacing: -.015em; } .pos-screen h2 span { color: var(--mark); font-variant-numeric: tabular-nums; }
 .four { position: relative; flex: 1; min-height: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 3px; }
 .clip { position: relative; overflow: hidden; background: var(--bg); container-type: size; isolation: isolate; min-width: 0; min-height: 0; }
@@ -124,7 +127,7 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
 /* The photo is as large as the tile allows with the lifter whole: --cx, --cy,
    --bw and --bh say where the lifter is (js/frame.js). --word is the room the
    words need. The same photo, blurred, carries the gym on behind it. */
-.clip { --word: 84px; } .clip[data-long] { --word: 100px; }
+.clip { --word: 64px; } .clip[data-long] { --word: 82px; } .clip.is-top { --word: 88px; } .clip.is-top[data-long] { --word: 104px; }
 .clip-ph { --hp: max(calc(100cqw / 1.5), min(calc(100cqw / 1.5 / var(--bw)), calc((100cqh - var(--word)) / var(--bh)), 125cqh)); --wp: calc(var(--hp) * 1.5); position: absolute; inset: 0; }
 .clip-in { position: absolute; height: var(--hp); width: var(--wp); left: clamp(calc(100cqw - var(--wp)), calc(50cqw - var(--cx) * var(--wp)), 0px);
   top: clamp(min(0px, calc(100cqh - var(--word) - var(--hp))), calc((100cqh - var(--word)) / 2 - var(--cy) * var(--hp)), 0px); }
@@ -144,6 +147,10 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
     top: clamp(calc(100cqh - var(--hp)), calc((100cqh + var(--word)) / 2 - var(--cy) * var(--hp)), max(calc(100cqh - var(--hp)), var(--word))); }
   .four[data-n="4"] .clip:nth-child(n + 3) .clip-tick { top: auto; bottom: 10px; }
 }
+/* A wide tile: the photo may stop short of the sides, where it fades into its own blur. */
+@container (min-aspect-ratio: 13 / 10) {
+  .clip .clip-ph .clip-in { --hp: min(125cqh, max(calc((100cqh - var(--word)) / var(--bh)), 60cqh)); --wp: calc(var(--hp) * 1.5); left: calc(50cqw - var(--wp) / 2); -webkit-mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+}
 .pick-one { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; padding: 4px 14px 5px; background: var(--bg); border-radius: 20px; font: 400 20px/1.1 var(--font); white-space: nowrap; pointer-events: none; }
 .clip::before { content: ""; position: absolute; inset: 0; z-index: 3; box-shadow: inset 0 0 0 0 var(--mark); transition: box-shadow .25s; } .clip.is-on::before { box-shadow: inset 0 0 0 3px var(--mark); }
 .clip:focus-visible { outline-offset: -7px; }
@@ -152,28 +159,27 @@ html:has([data-screen="workout"]) { background: #0b1612; scroll-snap-type: y pro
 /* Some finishers have two or three choices: wide tiles, so the screen stays full. */
 .four:is([data-n="1"], [data-n="2"]) { grid-template-columns: 1fr; } .four[data-n="1"] { grid-template-rows: 1fr; } .four[data-n="3"] .clip:nth-child(3) { grid-column: 1 / -1; }
 .four:not([data-n="4"]) .pick-one { display: none; }
-/* The whole day, once every position is picked. */
-.day-list { scroll-snap-align: start; min-height: calc(100vh - 52px - env(safe-area-inset-top) - var(--nums)); min-height: calc(100svh - 52px - env(safe-area-inset-top) - var(--nums)); padding: 0 var(--pad) 18px; display: flex; flex-direction: column; } .day-list .slots { flex: 1; } .day-list h2 { font: 300 26px/1.1 var(--font); letter-spacing: -.015em; padding: 2px 0 10px; }
-.slot { display: grid; grid-template-columns: 28px 104px 1fr 36px; gap: 10px; align-items: center; padding: 8px 0 0; border-top: 1px solid var(--line); }
-.slot-num { font-size: 26px; font-weight: 300; font-variant-numeric: tabular-nums; }
-.slot-ph { border-radius: var(--r); width: 100%; }
-.slot-body { min-width: 0; display: grid; justify-items: start; }
-.slot-name { font-size: 16.5px; letter-spacing: -.01em; line-height: 1.2; font-weight: 400; }
-.slot-sub { color: var(--text-2); font-size: 15px; margin-top: 3px; line-height: 1.3; }
+/* The whole day, once every position is picked: large clips, two across. */
+.day-all { min-height: calc(100vh - 52px - env(safe-area-inset-top) - var(--nums)); min-height: calc(100svh - 52px - env(safe-area-inset-top) - var(--nums)); display: flex; flex-direction: column; }
+.day-all h2 { font: 300 26px/1.1 var(--font); letter-spacing: -.015em; padding: 2px var(--pad) 8px; } .day-all .btn-row { padding: 16px var(--pad) 18px; margin: 0; }
+.wall { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(264px, 1fr); gap: 3px; } .wall > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.done-clip, .done-clip[data-long] { --word: 96px; } .done-clip[data-long] { --word: 112px; } .clip-how { position: absolute; inset: 0; width: 100%; } .clip-how:focus-visible { outline-offset: -7px; }
+.done-clip::before { display: none; } .done-clip::after { pointer-events: none; height: 170px; } .done-clip .clip-text { inset: auto 10px 46px; justify-items: start; text-align: left; pointer-events: none; }
+.clip-num { position: absolute; z-index: 2; left: 10px; top: 8px; font-size: 26px; font-weight: 300; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px #0b1612, 0 0 4px #0b1612; pointer-events: none; }
+.clip-change { position: absolute; z-index: 2; left: 0; bottom: 2px; min-height: 44px; padding: 0 14px 0 10px; color: var(--mark); font-weight: var(--strong); font-size: 16px; }
+.done-clip .tick { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; width: 48px; height: 48px; } .done-clip .tick[aria-pressed="false"] svg { background: rgba(11, 22, 18, .6); box-shadow: inset 0 0 0 1.5px #eef3ec; }
+.done-clip.is-done .clip-ph { opacity: .3; } .done-clip.is-done .clip-name { color: var(--text-2); }
 .nb { white-space: nowrap; }
-.slot-more { white-space: nowrap; color: var(--mark); font-weight: var(--strong); font-size: 16px; min-height: 40px; }
-.tick { margin-right: -8px; width: 44px; height: 44px; display: grid; place-items: center; }
+.tick { display: grid; place-items: center; }
 .tick svg { width: 32px; height: 32px; padding: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--text-2); color: transparent; stroke-width: 2.4; }
 .tick[aria-pressed="true"] svg { background: var(--mark); box-shadow: none; color: var(--bg); }
 .tick.just svg { animation: pop .4s var(--ease); } .tick.just path { stroke-dasharray: 24; animation: draw .45s var(--ease) both; }
 @keyframes pop { from { transform: scale(.7); } } @keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-@media (max-width: 400px) { .slot { grid-template-columns: 30px 94px 1fr 36px; gap: 8px; } .slot-sub { font-size: 14px; } }
-.slot.is-done .ph { opacity: .4; } .slot.is-done .slot-name { color: var(--text-2); }
 .nums { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; max-width: var(--maxw); margin: 0 auto; padding: 0 calc(var(--pad) - 8px) env(safe-area-inset-bottom); background: var(--bg); border-top: 1px solid var(--line); }
 .num { flex: 1; height: 49px; text-align: center; font-size: 19px; color: var(--text-2); border-top: 2px solid transparent; margin-top: -1px; font-variant-numeric: tabular-nums; } .num:focus-visible { outline-offset: -5px; }
-.num.is-set { color: var(--mark); } .num-list { font-size: 17px; }
+.num.is-set { color: var(--mark); } .num-all { font-size: 17px; }
 .num[aria-current] { border-color: var(--mark); font-weight: var(--strong); }
-@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 210px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="1"] { grid-template-columns: 1fr; } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } }
+@media (orientation: landscape) and (max-height: 500px) { .pos-screen { min-height: 210px; } .four[data-n] { grid-template: 1fr / repeat(4, 1fr); } .four[data-n="1"] { grid-template-columns: 1fr; } .four[data-n="2"] { grid-template-columns: 1fr 1fr; } .four[data-n="3"] { grid-template-columns: repeat(3, 1fr); } .four[data-n="3"] .clip:nth-child(3) { grid-column: auto; } .pick-one { display: none; } .wall { grid-template-columns: repeat(4, 1fr); } .wall > :last-child:nth-child(odd) { grid-column: auto; } }
 
 /* ---------- home ----------
    The stage is dark in both themes, like the photographs. The app bar lies on it. */

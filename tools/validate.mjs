@@ -153,6 +153,18 @@ for (const file of groupFiles) {
   if (group.plan) note(`${gid}: has a group.plan, but the plan feature was removed — see CLAUDE.md`);
 }
 
+/* Every exercise is in exactly one line of js/variants.js: without that, two
+   variants of it could be offered together, or again after one was picked. */
+{
+  const { variantLines } = await import(path.join(ROOT, 'js/variants.js'));
+  const listed = variantLines.flat();
+  for (const id of seenIds.keys()) if (!listed.includes(id)) note(`js/variants.js: "${id}" is in no line`);
+  for (const [n, id] of listed.entries()) {
+    if (!seenIds.has(id)) note(`js/variants.js lists "${id}", which is no exercise`);
+    if (listed.indexOf(id) !== n) note(`js/variants.js lists "${id}" twice`);
+  }
+}
+
 /*
  * Every region shown in the UI needs a gym-floor display name, and the body
  * map has to be internally consistent: a key listed in PAINT_ORDER without a

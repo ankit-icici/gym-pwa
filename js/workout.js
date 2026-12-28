@@ -11,6 +11,8 @@
  * exported for the test, which asserts on the pieces individually.
  */
 
+import { variantOf } from './variants.js';
+
 /* The four loaded kinds. A built day should draw on all of them; bodyweight is
    handled separately, by the finisher every day ends on. */
 const LOADED_EQUIPMENT = ['Machine', 'Cable', 'Barbell', 'Dumbbell'];
@@ -195,11 +197,11 @@ function chooseScored(scored) {
  * the odd prescriptions a trainer would not write.
  *
  * The split follows the data rather than a hand-kept list: a muscle leads with
- * a compound when compounds are at least a third of what it has. Measured over
+ * a compound when compounds are at least two fifths of what it has. Measured over
  * the whole muscle, not the filtered pool, so picking an equipment chip never
  * changes the character of the muscle.
  */
-const COMPOUND_LED = 1 / 3;
+const COMPOUND_LED = 0.4;
 function leadsWithCompound(region, exercises) {
   const inRegion = exercises.filter((e) => e.target === region);
   if (!inRegion.length) return false;
@@ -304,11 +306,23 @@ function orderDay(picked, group) {
 function finisherScore(e, group) {
   return (e.pattern === 'compound' ? 30 : 0)
     + (/as many as you can/i.test(e.setsReps) ? 14 : 0)
-    - 6 * group.regions.indexOf(e.target);
+    - 6 * (group.regions.includes(e.target) ? group.regions.indexOf(e.target) : 9);
 }
 
+/* `taken` holds variant lines (js/variants.js), so no variant comes back either. */
+const linesOf = (list) => new Set(list.map((e) => variantOf(e.id)));
 const finisherPool = (mod, taken) =>
-  mod.exercises.filter((e) => e.equipment === 'Bodyweight' && !taken.has(e.id));
+  [...mod.exercises, ...(mod.abs ?? [])].filter((e) => e.equipment === 'Bodyweight' && !taken.has(variantOf(e.id)));
+
+/**
+ * A group with the bodyweight ab work of Core behind its own finishers. A chest
+ * day owns only push-ups and dips to finish on; once those are used, or to fill
+ * four choices, it ends on abs like plenty of lifters do.
+ */
+function withAbs(mod, core) {
+  if (mod.group.id === core.group.id) return mod;
+  return { ...mod, byId: { ...core.byId, ...mod.byId }, abs: core.group.best.finisher.map((id) => core.byId[id]) };
+}
 
 /*
  * The recommendation.
@@ -364,15 +378,15 @@ function roleOf(mod, items, i) {
   return { role: group.best[muscle].late && i >= TIRED ? 'late' : 'first', after };
 }
 
-/** The top few for one position, best first, leaving out what the day already has. */
+/** The top few for one position, best first, leaving out what the day already has in any variant. */
 function recommendFor(mod, muscle, role, others, most = TOP) {
   const { byId, group } = mod;
-  const taken = new Set(others.map((e) => e.id));
+  const taken = linesOf(others);
   const lists = group.best[muscle];
   const ranked = role === 'finisher'
-    ? group.best.finisher
+    ? [...group.best.finisher, ...(mod.abs ?? []).map((e) => e.id)]
     : [...new Set([...lists[role], ...lists.next, ...lists.first])];
-  const free = ranked.filter((id) => !taken.has(id)).map((id) => byId[id]);
+  const free = ranked.filter((id) => !taken.has(variantOf(id))).map((id) => byId[id]);
   if (role === 'finisher') return free.slice(0, most);
   // The same motion twice for one muscle adds little, so it drops a few places.
   const had = new Set(role === 'next' ? others.filter((e) => e.target === muscle).map(motionOf) : []);
@@ -411,7 +425,7 @@ function drawDay(mod, filter, len) {
 
   for (let slot = 0; slot < seq.length; slot++) {
     const region = seq[slot];
-    const inRegion = exercises.filter((e) => e.target === region && !used.has(e.id));
+    const inRegion = exercises.filter((e) => e.target === region && !used.has(variantOf(e.id)));
     if (!inRegion.length) continue;
     // Prefer the chosen equipment, but never return a short workout because
     // of it — fall back to the whole region rather than dropping a slot.
@@ -447,7 +461,7 @@ function drawDay(mod, filter, len) {
     const best = top.length ? chooseRanked(top, ctx.tally) : chooseScored(pool.map((e) => [e, scoreCandidate(e, ctx)]));
 
     picked.push(best);
-    used.add(best.id);
+    used.add(variantOf(best.id));
     opened.add(region);
   }
 
@@ -462,7 +476,7 @@ function drawDay(mod, filter, len) {
    * finisher is the right answer there, not a bug to paper over — every other
    * filter always leaves one.
    */
-  const free = finisherPool(mod, new Set(picked.map((e) => e.id)));
+  const free = finisherPool(mod, linesOf(picked));
   const top = recommendFor(mod, null, 'finisher', picked);
   if (top.length || free.length) {
     const bonus = top.length ? chooseRanked(top, tallyOf([])) : chooseScored(free.map((e) => [e, finisherScore(e, group)]));
@@ -481,13 +495,13 @@ function slotAlternatives(mod, items, i) {
   const { exercises, byId, group } = mod;
   const cur = byId[items[i].id];
   const others = items.filter((_, k) => k !== i).map((it) => byId[it.id]);
-  const taken = new Set(others.map((e) => e.id));
+  const taken = linesOf(others);
   const scored = items[i].finisher
     // The finisher is a bodyweight slot, so it cycles through the group's
     // other bodyweight work rather than through its own muscle.
     ? finisherPool(mod, taken).map((e) => [e, finisherScore(e, group)])
     : exercises
-      .filter((e) => e.target === cur.target && !taken.has(e.id))
+      .filter((e) => e.target === cur.target && !taken.has(variantOf(e.id)))
       .map((e) => [e, scoreCandidate(e, {
         wantCompound: cur.pattern === 'compound',
         needsAnchor: !others.some((o) => o.pattern === 'compound' && repBucket(o) === 'heavy'),
@@ -507,37 +521,39 @@ const openDay = (items) => items.map((it) => ({ ...it, open: true }));
 const settledAround = (items, i) => items.filter((it, k) => k === i || !it.open);
 
 /**
- * The four exercises shown for one position of a day: the top recommendations
- * for that place, with whatever was picked there always among them. Only a
- * bodyweight finisher can have fewer, where the group has no more bodyweight
- * work. A day built for one kind of equipment puts its recommendations with that
- * equipment first; where there are none it leads with the builder's own choice,
- * the only time `top` is false.
+ * The exercises shown for one position of a day, best first: four different
+ * ones, never two variants of the same exercise, and none that is already in
+ * the day in any variant. A muscle that runs out of different exercises shows
+ * fewer rather than a variant. Only the first is `top`, the recommendation.
+ *
+ * What was picked here stays in its place. A day built for one kind of
+ * equipment leads with that equipment, and shows each exercise in the variant
+ * that uses it.
  */
 function slotOptions(mod, items, i, filter = 'All') {
-  const { byId, group } = mod;
-  const cur = byId[items[i].id];
+  const { byId } = mod;
+  const it = items[i];
+  const cur = byId[it.id];
   const { role } = roleOf(mod, items, i);
-  const lists = role === 'finisher' ? group.best : group.best[cur.target];
-  const ranked = new Set([...lists[role], ...(lists.next ?? []), ...(lists.first ?? [])]);
-  const others = items.filter((it, k) => k !== i && !it.open).map((it) => byId[it.id]);
+  const others = items.filter((o, k) => k !== i && !o.open).map((o) => byId[o.id]);
   const day = settledAround(items, i);
-  const best = recommendFor(mod, cur.target, role, others, Infinity);
-  const wanted = filter === 'All' || role === 'finisher' ? [] : best.filter((e) => e.equipment === filter);
-  const four = [...new Set([
-    ...wanted,
-    ...best,
-    ...slotAlternatives(mod, day, day.indexOf(items[i])),
-  ])].slice(0, TOP);
-  const asked = !wanted.length && cur.equipment === filter && !four.includes(cur) && items[i].open;
-  if (asked) four.splice(0, TOP, cur, ...four.slice(0, TOP - 1));
-  else if (!four.includes(cur) && !items[i].open) four.splice(Math.min(TOP - 1, four.length), 1, cur);
-  return four.map((e) => ({ e, top: ranked.has(e.id) }));
+  const all = [
+    ...recommendFor(mod, cur.target, role, others, Infinity),
+    ...slotAlternatives(mod, day, day.indexOf(it)),
+  ];
+  const wanted = filter === 'All' || it.finisher ? [] : all.filter((e) => e.equipment === filter);
+
+  const lines = new Map();
+  for (const e of [...wanted, ...all]) if (!lines.has(variantOf(e.id))) lines.set(variantOf(e.id), e);
+  if (!it.open) lines.set(variantOf(cur.id), cur);
+  const four = [...lines.values()].slice(0, TOP);
+  if (!it.open && !four.includes(cur)) four[four.length - 1] = cur;
+  return four.map((e, n) => ({ e, top: n === 0 }));
 }
 
 /**
  * The day after `id` is picked for position `i`. A stand-in elsewhere that was
- * the same exercise is replaced, so nothing is ever in a day twice.
+ * the same exercise, or a variant of it, is replaced.
  */
 function pickFor(mod, items, i, id, filter = 'All') {
   const was = items[i];
@@ -545,9 +561,10 @@ function pickFor(mod, items, i, id, filter = 'All') {
   // A different exercise has not been done yet, so its tick starts empty.
   next[i] = { id, done: was.id === id && was.done, ...(was.finisher && { finisher: true }) };
   next.forEach((it, k) => {
-    if (k === i || !it.open || it.id !== id) return;
-    const spare = slotOptions(mod, next, k, filter).find((o) => o.e.id !== id && !next.some((x) => x.id === o.e.id))
-      ?? slotAlternatives(mod, next, k).filter((e) => e.id !== id).map((e) => ({ e }))[0];
+    if (k === i || !it.open || variantOf(it.id) !== variantOf(id)) return;
+    const held = new Set(next.filter((_, n) => n !== k).map((x) => variantOf(x.id)));
+    const options = slotOptions(mod, next, k, filter);
+    const spare = options.find((o) => !held.has(variantOf(o.e.id))) ?? options[0];
     if (spare) next[k] = { ...it, id: spare.e.id };
   });
   return next;
@@ -565,6 +582,7 @@ function dateKey(d = new Date()) {
 
 export {
   buildWorkout,
+  withAbs,
   slotAlternatives,
   slotOptions,
   openDay,

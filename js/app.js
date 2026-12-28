@@ -1,7 +1,7 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
-import { buildWorkout, openDay, pickFor, dateKey } from './workout.js';
+import { buildWorkout, withAbs, openDay, pickFor, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
-import { dayHtml, showPick, nextStop, stopAt, followScroll, tidy, kitOf } from './board.js';
+import { dayHtml, showPick, showStop, nextStop, kitOf } from './board.js';
 import { focusOn } from './focus.js';
 import { mountHome } from './home.js';
 
@@ -10,14 +10,13 @@ import { mountHome } from './home.js';
    To add a group: write js/data/<id>.js in the shape of back.js, drop its
    demonstration photos in img/lift/, and flip `ready` here.
    ============================================================ */
-/* `count` serves the home screen without loading the data modules. */
 const REGISTRY = [
-  { id: 'back',      name: 'Back',      ready: true, count: 46, load: () => import('./data/back.js') },
-  { id: 'chest',     name: 'Chest',     ready: true, count: 31, load: () => import('./data/chest.js') },
-  { id: 'shoulders', name: 'Shoulders', ready: true, count: 33, load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, count: 39, load: () => import('./data/arms.js') },
-  { id: 'legs',      name: 'Legs',      ready: true, count: 49, load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, count: 35, load: () => import('./data/core.js') },
+  { id: 'back',      name: 'Back',      ready: true, load: () => import('./data/back.js') },
+  { id: 'chest',     name: 'Chest',     ready: true, load: () => import('./data/chest.js') },
+  { id: 'shoulders', name: 'Shoulders', ready: true, load: () => import('./data/shoulders.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, load: () => import('./data/arms.js') },
+  { id: 'legs',      name: 'Legs',      ready: true, load: () => import('./data/legs.js') },
+  { id: 'core',      name: 'Core',      ready: true, load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -80,14 +79,15 @@ const svgIcon = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-h
    ============================================================ */
 let player = null;
 let stopHome = () => {};
-let stopDay = () => {}; // the day screen's scroll watcher
+let shownDay = null;    // the group whose day is on screen
+let building = false;   // a day has just been asked for
 let moveOn = 0;         // the timer that leaves a position once it is picked
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function releaseMedia() {
   if (player) { clearInterval(player.timer); player = null; }
   stopHome(); stopHome = () => {};
-  stopDay(); stopDay = () => {};
+  shownDay = null;
   stayHere();
 }
 
@@ -166,7 +166,9 @@ async function loadGroup(id) {
   if (cache.has(id)) return cache.get(id);
   const entry = REGISTRY.find((g) => g.id === id);
   if (!entry?.ready) return null;
-  const mod = await entry.load();
+  // Every other day can end on Core's bodyweight work.
+  const [own, core] = await Promise.all([entry.load(), import('./data/core.js')]);
+  const mod = withAbs(own, core);
   cache.set(id, mod);
   return mod;
 }
@@ -177,7 +179,7 @@ function parseRoute() {
   if (p[0] === 'g' && p[2] === 'e') return { name: 'detail', group: p[1], exercise: p[3] };
   if (p[0] === 'g') return { name: 'group', group: p[1] };
   if (p[0] === 's') return { name: 'search' };
-  if (p[0] === 'w') return { name: 'workout', group: p[1] };
+  if (p[0] === 'w') return { name: 'workout', group: p[1], stop: p[2] }; // 1, 2 … or all
   return { name: 'home' };
 }
 
@@ -277,7 +279,9 @@ function screenHome() {
   setBar('The Forge', { home: true });
   const groups = REGISTRY.filter((g) => g.ready).map((g) => {
     const w = loadWorkout(g.id);
-    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: w && { done: doneCount(w), total: w.items.length, line: progress(w) } };
+    // Nothing to come back to: no pick made yet, or finished on an earlier date.
+    const over = !w || w.items.every((it) => it.open) || (doneCount(w) === w.items.length && w.date !== dateKey());
+    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: over ? null : { done: doneCount(w), total: w.items.length, line: progress(w) } };
   });
   homeTouched = false;
   if (switchVersion()) return;
@@ -289,7 +293,6 @@ function screenHome() {
     // It plays through the groups on opening, but stays put for an unfinished
     // day and for anyone coming back to it.
     still: reducedMotion.matches || onStage >= 0 || !!live,
-    chevron: svgIcon('chevron'),
     onShow: (i) => { onStage = i; },
   });
   renderInstallHint();
@@ -436,13 +439,43 @@ async function screenWorkout(gid) {
     w = { date: dateKey(), filter, items: openDay(buildWorkout(mod, filter, lengthFor(mod))) };
     saveWorkout(gid, w);
   }
-  setBar(`${group.name} Day`, { back: `#/g/${gid}`, note: progress(w, 'Session complete') });
-
+  setBar(`${group.name} Day`, { back: '#/', note: progress(w, 'Session complete') });
   root.innerHTML = dayHtml(mod, w, gid, svgIcon);
-  stopDay();
-  stopDay = followScroll(root);
-  // A day opens where there is something to do.
-  return nextStop(w.items);
+
+  /* Every position is a screen of its own, so back steps through them. The
+     address says which one; without one, a day opens where there is something
+     to do. `day` remembers where in the history this day began. */
+  const at = stopOf(w.items) ?? nextStop(w.items);
+  history.replaceState({ depth: depth(), day: history.state?.day ?? depth() }, '', dayHash(gid, at));
+  shownDay = gid;
+  return at;
+}
+
+const dayHash = (gid, stop) => `#/w/${gid}/${stop === 'all' ? stop : stop + 1}`;
+
+/** The screen of the day the address asks for, or null when there is no such screen. */
+function stopOf(items) {
+  const { stop } = parseRoute();
+  if (stop === 'all') return items.every((it) => !it.open) ? 'all' : null;
+  return items[stop - 1] ? stop - 1 : null;
+}
+
+let landing = ''; // the address to put in place of the one a jump back lands on
+
+function goStop(gid, stop) {
+  stayHere();
+  const hash = dayHash(gid, stop);
+  const { day } = history.state;
+  if (stop !== 'all') {
+    if (hash === location.hash) return;
+    history.pushState({ depth: depth() + 1, day }, '', hash);
+    render();
+    return;
+  }
+  // The whole day takes the place of the picking, so back from it leaves the day.
+  if (depth() === day) { history.replaceState({ depth: day, day }, '', hash); render(); return; }
+  landing = hash;
+  history.go(day - depth());
 }
 
 /* Attach the anatomy maps the markup asked for. */
@@ -530,14 +563,6 @@ function askFirst({ title, text, yes }) {
 
 const stayHere = () => { clearTimeout(moveOn); moveOn = 0; };
 
-function scrollToStop(stop) {
-  stayHere();
-  stopAt(root, stop)?.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
-}
-
-// Someone scrolling by hand is going somewhere else, so the page stays with them.
-for (const kind of ['touchmove', 'wheel']) addEventListener(kind, stayHere, { passive: true });
-
 const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
 
 /* ============================================================
@@ -550,7 +575,7 @@ document.addEventListener('click', async (ev) => {
 
   const nav = ev.target.closest('[data-go]');
   if (nav) {
-    tapped = nav.classList.contains('ph') ? nav : nav.querySelector('.ph') ?? nav.closest('.slot')?.querySelector('.ph');
+    tapped = nav.classList.contains('ph') ? nav : nav.querySelector('.ph, .clip-ph');
     go(nav.dataset.go);
     return;
   }
@@ -603,6 +628,9 @@ document.addEventListener('click', async (ev) => {
 
   const build = ev.target.closest('[data-build]');
   if (build) {
+    if (building) return; // the second half of a double tap
+    building = true;
+    setTimeout(() => { building = false; }, 600);
     const gid = build.dataset.build;
     const mod = await loadGroup(gid);
     const filter = store.get(`gym.filter.${gid}`, 'All');
@@ -621,12 +649,12 @@ document.addEventListener('click', async (ev) => {
       date: dateKey(), filter,
       items: openDay(buildWorkout(mod, filter, lengthFor(mod))),
     });
-    go(`#/w/${gid}`);
+    go(dayHash(gid, 0));
     return;
   }
 
   const jump = ev.target.closest('[data-num]');
-  if (jump) { scrollToStop(jump.dataset.num); return; }
+  if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num); return; }
 
   const pick = ev.target.closest('[data-pick]');
   const tick = ev.target.closest('[data-tick]');
@@ -643,9 +671,9 @@ document.addEventListener('click', async (ev) => {
       w.picked = true; // a day the user shaped is asked about before it goes
       saveWorkout(gid, w);
       showPick(root, mod, w, i, gid, svgIcon);
-      // The mark is seen first, and a page the user is already moving is left alone.
+      // The mark is seen first, then the next position comes in.
       clearTimeout(moveOn);
-      moveOn = setTimeout(() => scrollToStop(nextStop(w.items, i)), 550);
+      moveOn = setTimeout(() => goStop(gid, nextStop(w.items, i)), 450);
     } else {
       const i = +tick.dataset.tick;
       const on = w.items[i].done = !w.items[i].done;
@@ -654,7 +682,7 @@ document.addEventListener('click', async (ev) => {
       tick.setAttribute('aria-pressed', on);
       tick.setAttribute('aria-label', `Mark ${mod.byId[w.items[i].id].name} ${on ? 'not done' : 'done'}`);
       tick.classList.toggle('just', on);
-      tick.closest('.slot').classList.toggle('is-done', on);
+      tick.closest('.clip').classList.toggle('is-done', on);
     }
     barEl.querySelector('[data-day-line]').textContent = progress(w, 'Session complete');
     return;
@@ -679,9 +707,8 @@ document.addEventListener('click', async (ev) => {
       date: dateKey(), filter,
       items: openDay(buildWorkout(mod, filter, lengthFor(mod))),
     });
-    releaseMedia();
-    await screenWorkout(gid);
-    scrollTo({ top: 0 });
+    releaseMedia(); // so it is drawn afresh, not moved to
+    goReplace(dayHash(gid, 0));
     return;
   }
 
@@ -745,6 +772,18 @@ async function render({ back = false, instant = false } = {}) {
   places[shownDepth] = scrollY; // still the screen being left
   shownDepth = depth();
   const top = back ? places[shownDepth] ?? null : null;
+  // From one screen of a day to another: it slides across, nothing is redrawn.
+  const r = parseRoute();
+  if (r.name === 'workout' && r.group === shownDay) {
+    const at = stopOf(loadWorkout(r.group, cache.get(r.group).byId)?.items ?? []);
+    if (at !== null) {
+      stayHere();
+      asking?.settle(false);
+      tapped = null;
+      showStop(root, at, { slide: !instant && !reducedMotion.matches, top: top ?? 0 });
+      return;
+    }
+  }
   const from = tapped; tapped = null;
   const grow = from?.isConnected && parseRoute().name === 'detail' && document.startViewTransition && !reducedMotion.matches;
   if (!grow) {
@@ -776,7 +815,7 @@ async function draw(top) {
   if (r.group) await loadGroup(r.group);
   if (mine !== drawing) return; // left again while the group was loading
   document.body.dataset.screen = r.name;
-  let start = 0;
+  let start = null;
   applyTheme();
   if (r.name === 'group') await screenGroup(r.group);
   else if (r.name === 'detail') await screenDetail(r.group, r.exercise);
@@ -784,15 +823,19 @@ async function draw(top) {
   else if (r.name === 'search') await screenSearch();
   else screenHome();
   if (mine !== drawing) return;
+  if (start !== null) showStop(root, start);
   scrollTo({ top: top ?? 0 });
-  if (top === null && start) stopAt(root, start)?.scrollIntoView();
 }
 
 // pushState does not fire hashchange, so popstate is the single source of
 // truth for back/forward. Seed the first entry with a depth so a fresh load
 // (or a deep link) knows it has nothing to go back to.
 // A swipe back on a phone already animates, so ours stays out of its way.
-addEventListener('popstate', (ev) => render({ back: true, instant: ev.hasUAVisualTransition }));
+addEventListener('popstate', (ev) => {
+  if (landing) history.replaceState(history.state, '', landing);
+  landing = '';
+  render({ back: true, instant: ev.hasUAVisualTransition });
+});
 // Reopened by sw.js to leave v22 or older. Once it has dropped the old page,
 // going back loads the screen that page was on in this version. Browsers that
 // cannot tell where that was stay on home.

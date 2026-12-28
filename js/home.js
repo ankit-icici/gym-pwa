@@ -27,18 +27,19 @@ const icon = (id) => {
 
 const short = ({ line }) => line.replace(/ (done|picked)$/, '');
 
-/* A saved day is one tap away, and so is the group's own list of exercises. */
-const actions = ({ id, name, count, day }, chevron) => (day ? `
-  <button class="btn go" data-go="#/w/${id}"><span>${day.done === day.total ? 'Your' : 'Continue'} ${name} Day<small>${day.line}</small></span></button>
-  <button class="btn btn-ghost" data-go="#/g/${id}" aria-label="All ${name} exercises">Exercises</button>`
-  : `<button class="btn go" data-go="#/g/${id}"><span>Train ${name}</span><small>${count} exercises</small>${chevron}</button>`);
+/* One tap to the first four exercises, or back into a saved day. The group's
+   own list of exercises is beside it. */
+const actions = ({ id, name, day }) => `
+  ${day ? `<button class="btn go" data-go="#/w/${id}"><span>${day.done === day.total ? 'Your' : 'Continue'} ${name} Day<small>${day.line}</small></span></button>`
+    : `<button class="btn go" data-build="${id}"><span>Build ${name} Day</span></button>`}
+  <button class="btn btn-ghost" data-go="#/g/${id}" aria-label="All ${name} exercises">Exercises</button>`;
 
 /**
- * Draws the stage in `root` and starts it. `groups` are { id, name, count,
+ * Draws the stage in `root` and starts it. `groups` are { id, name,
  * day: null | { done, total, line } }. It plays through the groups until it is
  * touched, unless `still`. Returns a function that stops it.
  */
-export function mountHome(root, groups, { first = 0, still = false, chevron = '', onShow = () => {} }) {
+export function mountHome(root, groups, { first = 0, still = false, onShow = () => {} }) {
   root.innerHTML = `
     <div class="home">
       <div class="scene">${groups.map((g) => `<div class="act is-${g.id}" style="--ems:${STAGE[g.id].ems};--top:${STAGE[g.id].top};--tall:${STAGE[g.id].tall}"></div>`).join('')}</div>
@@ -87,7 +88,7 @@ export function mountHome(root, groups, { first = 0, still = false, chevron = ''
     acts[i].offsetWidth; // start from that side
     acts.forEach((a, k) => { if (k !== i) a.style.setProperty('--way', -way); a.classList.toggle('on', k === i); });
     tabs.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    row.innerHTML = actions(groups[i], chevron);
+    row.innerHTML = actions(groups[i]);
     onShow(i);
   };
   const step = (n) => show((at + n + groups.length) % groups.length, n);
