@@ -88,7 +88,7 @@ function releaseMedia() {
   if (player) { clearInterval(player.timer); player = null; }
   stopHome(); stopHome = () => {};
   stopDay(); stopDay = () => {};
-  clearTimeout(moveOn);
+  stayHere();
 }
 
 function mountPlayer(box, e, demo) {
