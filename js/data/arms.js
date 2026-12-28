@@ -22,9 +22,10 @@ export const group = {
   /*
    * The owner's own plan, December 28, 2026: "4 biceps and 4 triceps. all
    * biceps exercises first followed by triceps". It replaces the shares above,
-   * the session length and the finisher. Forearms stay in the exercise list.
+   * the session length and the finisher. Later that day: "foreams should be in
+   * arms list only please. make it 9 for arms if required", so one closes the day.
    */
-  day: { biceps: 4, triceps: 4 },
+  day: { biceps: 4, triceps: 4, forearms: 1 },
   /*
    * What is recommended for each muscle, best first. Researched, not derived: see
    * "What gets recommended" in CLAUDE.md before changing an order.

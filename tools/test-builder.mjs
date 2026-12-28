@@ -249,7 +249,7 @@ for (const mod of mods) {
 }
 
 /* The owner's plans, December 28, 2026. */
-for (const [gid, want] of [['arms', 'biceps,biceps,biceps,biceps,triceps,triceps,triceps,triceps'], ['core', 'lower_abs,lower_abs,upper_abs,obliques']]) {
+for (const [gid, want] of [['arms', 'biceps,biceps,biceps,biceps,triceps,triceps,triceps,triceps,forearms'], ['core', 'lower_abs,lower_abs,upper_abs,obliques']]) {
   const got = regionSequence(mods.find((m) => m.group.id === gid).group).join();
   if (got !== want) note(`${gid}: the plan is ${got}, expected ${want}`);
 }

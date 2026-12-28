@@ -147,7 +147,7 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
   "Lower Back", "Rear Delts" — see `MUSCLES` in `js/anatomy.js`. Applies to all
   user-visible text.
 - Session length is selectable (4/5/6), plus the bodyweight finisher on top;
-  Arms (8) and Core (4) have a fixed plan instead, see "Picking a day".
+  Arms (9) and Core (4) have a fixed plan instead, see "Picking a day".
 - **How much of a day each muscle gets is `group.volume`, not list order.**
   Two things a group declares are easy to conflate and must not be:
   `group.regions` is *execution* order, `group.volume` is *how much work the
@@ -299,9 +299,10 @@ a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
   Core day of another size, is removed unless it was ticked in the last 12 hours.
 - **Arms and Core have a plan of their own** (`group.day`), the owner's words,
   December 28, 2026: "keep only 4 exercises for core", "arms should have 8 exercise -
-  4 biceps and 4 triceps. all biceps exercises first followed by triceps". One
-  muscle at a time in that order, no finisher, no length choice, and forearms are
-  only in the list. That core
+  4 biceps and 4 triceps. all biceps exercises first followed by triceps", then "foreams should be in
+  arms list only please. make it 9 for arms if required", so a forearm exercise
+  closes the day. One
+  muscle at a time in that order, no finisher and no length choice. That core
   gives two of its four to lower abs is Claude's choice. Overhead cable curl was
   added so the fourth biceps grid still has four different exercises.
 - **Every position is a screen of its own**, `#/w/<group>/<n>`, and the whole

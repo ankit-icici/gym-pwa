@@ -45,7 +45,8 @@ muscle it primarily trains:
   dumbbell and cable, across rep ranges, and across the secondary muscles every
   movement borrows — so it never comes out as three pulldowns, four machines in
   a row, or a back day that puts the biceps under all six exercises.
-- **Arms and Core have a fixed plan.** Four biceps then four triceps exercises;
+- **Arms and Core have a fixed plan.** Four biceps, four triceps and one forearm
+  exercise;
   four exercises for core.
 - **Every other day ends on a bodyweight movement.** Push-ups to close a chest day,
   chin-ups to close a back day — an extra "+1" on top of the length you chose,

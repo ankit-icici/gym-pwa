@@ -149,9 +149,9 @@ const saveWorkout = (gid, w) => store.set(workoutKey(gid), { ...w, at: Date.now(
    That is a day from before exercises were picked four at a time (the app chose
    it, not the user), or an Arms or Core day from before their plans. One ticked
    in the last 12 hours is being trained, so it stays until it is reset. */
-if (!store.get('gym.daysTidied', false)) {
+if (store.get('gym.daysTidied', 0) !== 28) {
   const PICKING_SINCE = Date.parse('2026-12-28T21:18:00+05:30');
-  const SIZE = { arms: 8, core: 4 };
+  const SIZE = { arms: 9, core: 4 };
   for (const { id } of REGISTRY) {
     const w = store.get(workoutKey(id), null);
     if (w === null) continue;
@@ -162,7 +162,7 @@ if (!store.get('gym.daysTidied', false)) {
     const training = doneCount(w) > 0 && Date.now() - at < 12 * 36e5;
     if (old && !training) { try { localStorage.removeItem(workoutKey(id)); } catch { /* ignore */ } }
   }
-  store.set('gym.daysTidied', true);
+  store.set('gym.daysTidied', 28);
 }
 
 /** Saved workouts can reference exercises that no longer exist after an

@@ -3,7 +3,7 @@
    A deploy installs in the background; an open app then switches to it by
    itself, only on the home screen (see the end of js/app.js).
    Bump CACHE whenever you ship changes. */
-const CACHE = 'gym-v27';
+const CACHE = 'gym-v28';
 const SHELL = [
   './',
   './index.html',
