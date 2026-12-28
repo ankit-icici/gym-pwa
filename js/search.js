@@ -41,22 +41,23 @@ export function searchExercises(groups, query, muscles) {
   const phrase = squash(normalize(query));
 
   const found = [];
-  const seen = new Set(); // rear delts are in both Back and Shoulders
+  // Rear delts are in both Back and Shoulders: listed once, found through either.
+  const owners = new Map();
   for (const { group, exercises } of groups) {
-    for (const e of exercises) {
-      if (seen.has(e)) continue;
-      seen.add(e);
-      const m = muscles[e.target] ?? {};
-      const name = normalize(e.name);
-      const all = normalize([e.name, m.name, m.short, group.name, e.equipment, e.kit ?? '', e.pattern].join(' '));
-      if (!words.every((w) => hit(w, all))) continue;
-      // Words found in the name itself outrank words found only through the
-      // muscle or group, and the whole query inside the name outranks both.
-      const score = words.filter((w) => hit(w, name)).length
-        + (squash(name).includes(phrase) ? words.length : 0)
-        + (name.startsWith(words[0]) ? 0.5 : 0);
-      found.push({ group, e, score });
-    }
+    for (const e of exercises) owners.set(e, [...(owners.get(e) ?? []), group]);
+  }
+  for (const [e, own] of owners) {
+    const group = own.find((g) => words.some((w) => hit(w, normalize(g.name)))) ?? own[0];
+    const m = muscles[e.target] ?? {};
+    const name = normalize(e.name);
+    const all = normalize([e.name, m.name, m.short, ...own.map((g) => g.name), e.equipment, e.kit ?? '', e.pattern].join(' '));
+    if (!words.every((w) => hit(w, all))) continue;
+    // Words found in the name itself outrank words found only through the
+    // muscle or group, and the whole query inside the name outranks both.
+    const score = words.filter((w) => hit(w, name)).length
+      + (squash(name).includes(phrase) ? words.length : 0)
+      + (name.startsWith(words[0]) ? 0.5 : 0);
+    found.push({ group, e, score });
   }
   return found
     .sort((a, b) => b.score - a.score || a.e.name.localeCompare(b.e.name))

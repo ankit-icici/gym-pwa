@@ -19,7 +19,7 @@ export const group = {
    * are already hammered by every chest press, so a shoulder day owes them one
    * or two movements, no more. Side delts are what build width, are the most
    * commonly under-trained head, and tolerate the most volume, so they take
-   * the largest share. Traps get their shrug and are done.
+   * the largest share (two each with front delts in a day of six). Traps get their shrug and are done.
    * Rear delts are the third head and get one movement; their exercises are
    * Back's own, shown here too.
    */

@@ -30,8 +30,7 @@ const SAME = [
   // chest
   'barbell-bench-press dumbbell-bench-press smith-machine-bench-press machine-chest-press',
   'push-up wide-push-up feet-elevated-push-up incline-push-up close-grip-push-up',
-  'pec-deck-fly flat-cable-fly dumbbell-fly',
-  'cable-crossover',
+  'pec-deck-fly flat-cable-fly dumbbell-fly cable-crossover',
   'incline-barbell-press incline-dumbbell-press neutral-grip-incline-press incline-cable-press incline-machine-press smith-incline-press',
   'incline-dumbbell-fly incline-cable-fly',
   'low-to-high-cable-fly',

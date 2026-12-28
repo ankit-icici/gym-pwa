@@ -471,8 +471,11 @@ function goStop(gid, stop, jump = false) {
   const { day } = history.state;
   if (stop !== 'all') {
     if (hash === location.hash) return;
+    // `from` is the address one step back: going there again is a step back, or
+    // the same screen would sit in the history twice and a back press do nothing.
+    if (jump && history.state.from === hash) { history.back(); return; }
     if (jump && parseRoute().stop !== 'all') history.replaceState(history.state, '', hash);
-    else history.pushState({ depth: depth() + 1, day }, '', hash);
+    else history.pushState({ depth: depth() + 1, day, from: location.hash }, '', hash);
     render();
     return;
   }

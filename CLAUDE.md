@@ -130,7 +130,8 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
 ## Product decisions that came from the user
 
 - **Primary muscle only, no duplicates.** An exercise lives under the muscle it
-  primarily trains, and appears exactly once in the whole app. Shrugs and
+  primarily trains, and appears exactly once in the whole app (rear delts are
+  the exception, shown in both Back and Shoulders since December 28, 2026). Shrugs and
   upright rows were explicitly evicted from Back and now live under Traps in
   Shoulders; Farmer's Carry went to Forearms in Arms, since grip is what it
   actually trains. Do not re-add any of them to Back.
@@ -185,7 +186,7 @@ what order the day is performed in. A bodyweight finisher is added on top.
 which is what makes a day cover the whole group — and what makes "an arms day
 trains both biceps and triceps" true without special-casing Arms. The rest is
 shared out by `group.volume` (D'Hondt), so a 6-exercise shoulder day is 2 front
-delts, 3 side delts and 1 traps.
+delts, 2 side delts, 1 rear delts and 1 traps.
 
 Two earlier versions of this were wrong the same way, and the second is the
 instructive one. Round-robin gave whatever divided evenly — six slots over
@@ -502,8 +503,8 @@ These gaps are real, are the source's and not an oversight, and cannot be
 closed without a second source. Recorded so nobody audits this again:
 
 - **No body-only shoulder press** — no pike push-up. Shoulders owns exactly two
-  bodyweight movements, which is why a shoulder day's finisher is nearly always
-  the handstand push-up.
+  bodyweight movements. The finisher leads with the scapular pull-up, then ab
+  work; the handstand push-up is too advanced for the end of a day.
 - **No cable work for quads, hamstrings or calves**, no machine forearm work,
   no bodyweight calf raise.
 - **No machine lateral raise**, though several champions open shoulders with one.
