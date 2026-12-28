@@ -169,6 +169,7 @@ const FRAME = {
   'one-arm-pulldown': [18, 0, 53, 100],
   'overhead-barbell-extension': [38, 3, 58, 87],
   'overhead-barbell-press': [37, 2, 61, 82],
+  'overhead-cable-curl': [27, 16, 68, 93],
   'overhead-dumbbell-extension': [38, 5, 58, 87],
   'overhead-rope-extension': [52, 10, 67, 88],
   'pallof-press': [30, 4, 100, 100],

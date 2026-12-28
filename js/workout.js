@@ -245,8 +245,12 @@ function slotCounts(regions, len, volume) {
   return counts;
 }
 
+/** How many exercises a group with a plan of its own (`group.day`) has; 0 for the others. */
+const planLength = (group) => Object.values(group.day ?? {}).reduce((a, b) => a + b, 0);
+
 /** Which muscle each numbered slot trains, in the group's priority order. */
 function regionSequence(group, len) {
+  if (group.day) return Object.entries(group.day).flatMap(([r, n]) => Array(n).fill(r));
   const counts = slotCounts(group.regions, len, group.volume);
   return group.regions.flatMap((r, i) => Array(counts[i]).fill(r));
 }
@@ -465,6 +469,12 @@ function drawDay(mod, filter, len) {
     opened.add(region);
   }
 
+  // A plan of its own is done one muscle at a time, in the plan's order, and
+  // is complete as it stands: no finisher.
+  if (group.day) {
+    return Object.keys(group.day).flatMap((r) => orderDay(picked.filter((e) => e.target === r), group))
+      .map((e) => ({ id: e.id, done: false }));
+  }
   const items = orderDay(picked, group).map((e) => ({ id: e.id, done: false }));
 
   /*
@@ -582,6 +592,7 @@ function dateKey(d = new Date()) {
 
 export {
   buildWorkout,
+  planLength,
   withAbs,
   slotAlternatives,
   slotOptions,

@@ -10,7 +10,7 @@ If you are an AI assistant picking this project up, read `CLAUDE.md` first.
 demonstrates every movement with real photography, names the muscle each one
 trains, and builds an ordered training day in one tap.
 
-All six muscle groups are live — **238 exercises**, at least 10 per target
+All six muscle groups are live — **239 exercises**, at least 10 per target
 area, every one demonstrated with real photography and placed only under the
 muscle it primarily trains:
 
@@ -19,7 +19,7 @@ muscle it primarily trains:
 | Back | Lats · Upper Back · Lower Back · Rear Delts | 46 |
 | Chest | Mid · Upper · Lower | 31 |
 | Shoulders | Front Delts · Side Delts · Rear Delts (shared with Back) · Traps | 37 |
-| Arms | Biceps · Triceps · Forearms | 39 |
+| Arms | Biceps · Triceps · Forearms | 40 |
 | Legs | Quads · Hamstrings · Glutes · Calves | 49 |
 | Core | Lower Abs · Upper Abs · Obliques | 36 |
 
@@ -45,12 +45,14 @@ muscle it primarily trains:
   dumbbell and cable, across rep ranges, and across the secondary muscles every
   movement borrows — so it never comes out as three pulldowns, four machines in
   a row, or a back day that puts the biceps under all six exercises.
-- **Every day ends on a bodyweight movement.** Push-ups to close a chest day,
+- **Arms and Core have a fixed plan.** Four biceps then four triceps exercises;
+  four exercises for core.
+- **Every other day ends on a bodyweight movement.** Push-ups to close a chest day,
   chin-ups to close a back day — an extra "+1" on top of the length you chose,
   not one of the exercises counted against it.
 - **Compound or isolation, labelled.** Every exercise says which it is, so the
   shape of the day is visible rather than implied. Tick them off as you go,
-  or pick the day again.
+  or reset the day.
 - **Pick from four clips.** Each place in the day plays up to four different
   exercises side by side, the best one tagged. Tap one and the next place slides
   in; after the last, the whole day plays on one screen, to tick off or change.

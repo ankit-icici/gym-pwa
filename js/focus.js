@@ -67,6 +67,7 @@ const FOCUS = {
   'oblique-crunch': [1.12, 80, 19],
   'one-arm-cable-row': [1.21, 0, 44],
   'one-arm-landmine-row': [1.29, 4, 68],
+  'overhead-cable-curl': [1.14, 30, 94],
   'plank': [1.23, 18, 62],
   'push-press': [1.11, 58, 100],
   'push-up': [1.36, 52, 55],

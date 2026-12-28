@@ -1,7 +1,7 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
-import { buildWorkout, withAbs, openDay, pickFor, dateKey } from './workout.js';
+import { buildWorkout, planLength, withAbs, openDay, pickFor, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
-import { dayHtml, showPick, showStop, nextStop, kitOf } from './board.js';
+import { dayHtml, showPick, showStop, firstOpen, nextStop, kitOf } from './board.js';
 import { focusOn } from './focus.js';
 import { mountHome } from './home.js';
 
@@ -10,13 +10,15 @@ import { mountHome } from './home.js';
    To add a group: write js/data/<id>.js in the shape of back.js, drop its
    demonstration photos in img/lift/, and flip `ready` here.
    ============================================================ */
+/* `size`: how many exercises the group's own plan has (`group.day` in its data),
+   here too so home can tell a day saved before the plan without loading it. */
 const REGISTRY = [
   { id: 'back',      name: 'Back',      ready: true, load: () => import('./data/back.js') },
   { id: 'chest',     name: 'Chest',     ready: true, load: () => import('./data/chest.js') },
   { id: 'shoulders', name: 'Shoulders', ready: true, load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, load: () => import('./data/arms.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, size: 8, load: () => import('./data/arms.js') },
   { id: 'legs',      name: 'Legs',      ready: true, load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, load: () => import('./data/core.js') },
+  { id: 'core',      name: 'Core',      ready: true, size: 4, load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -134,7 +136,7 @@ const demoMarkup = (demo, e, { label = true } = {}) => `
   <img class="demo-img" src="${demo(e.id, 1)}" alt="${e.name}, peak position" decoding="async">
   ${label ? '<div class="pose-label">Start</div>' : ''}`;
 
-const lengthFor = (mod) => lenOf(mod.group.id);
+const lengthFor = (mod) => planLength(mod.group) || lenOf(mod.group.id);
 const lenOf = (gid) => {
   const saved = store.get(`gym.len.${gid}`, 6);
   return Math.min(Math.max(saved, LENGTHS[0]), LENGTHS[LENGTHS.length - 1]);
@@ -144,11 +146,21 @@ const workoutKey = (gid) => `gym.workout.${gid}`;
 /** `at` is when the day was last touched, so home can offer the latest one. */
 const saveWorkout = (gid, w) => store.set(workoutKey(gid), { ...w, at: Date.now() });
 
+/** A day an older version left behind: built without the user picking it, or
+    not the size of the group's plan. It makes way for a new one, unless it is
+    being trained right now. */
+function isLeftover(gid, w) {
+  const { size } = REGISTRY.find((g) => g.id === gid) ?? {};
+  const notPicked = !w.picked && w.items.every((it) => !it.open);
+  if (!notPicked && (!size || w.items.length === size)) return false;
+  return !doneCount(w) || Date.now() - (w.at ?? 0) > 12 * 36e5;
+}
+
 /** Saved workouts can reference exercises that no longer exist after an
     update; silently drop those instead of crashing on them. */
 function loadWorkout(gid, byId = null) {
   const w = store.get(workoutKey(gid), null);
-  if (!w) return null;
+  if (!w || isLeftover(gid, w)) return null;
   if (byId) {
     w.items = w.items.filter((it) => byId[it.id]);
     if (!w.items.length) return null;
@@ -244,12 +256,6 @@ function setBar(title, { back = null, home = false, note = '' } = {}) {
 /* ============================================================
    Screens
    ============================================================ */
-/** "today", or the date a day was built. */
-function dayLabel(key) {
-  if (key === dateKey()) return 'today';
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', ...(y !== new Date().getFullYear() && { year: 'numeric' }) });
-}
 /** How far a day is, in the same words everywhere: picked until every position is, then done. */
 const progress = (w, finished = 'Finished') => {
   const total = w.items.length;
@@ -280,9 +286,10 @@ function screenHome() {
   setBar('The Forge', { home: true });
   const groups = REGISTRY.filter((g) => g.ready).map((g) => {
     const w = loadWorkout(g.id);
-    // Nothing to come back to: no pick made yet, or finished on an earlier date.
-    const over = !w || w.items.every((it) => it.open) || (doneCount(w) === w.items.length && w.date !== dateKey());
-    return { ...g, at: w ? w.at ?? Date.parse(w.date) : 0, day: over ? null : { done: doneCount(w), total: w.items.length, line: progress(w) } };
+    // Nothing to come back to until a pick is made. After that the day stays,
+    // however old, until the user resets it (the owner, December 28, 2026).
+    const over = !w || w.items.every((it) => it.open);
+    return { ...g, at: w?.at ?? 0, day: over ? null : { set: w.items.every((it) => !it.open), done: doneCount(w), total: w.items.length, line: progress(w) } };
   });
   homeTouched = false;
   if (switchVersion()) return;
@@ -369,13 +376,12 @@ async function screenGroup(gid) {
   const filter = store.get(`gym.filter.${gid}`, 'All');
   const len = lengthFor(mod);
   const w = loadWorkout(gid, mod.byId);
+  const picked = w?.items.some((it) => !it.open);
   const shown = exercises.filter((e) => filter === 'All' || e.equipment === filter);
 
   root.innerHTML = `
     <div class="wrap">
       <header class="lead"><h1>${group.name}</h1><p>${group.tagline}.</p></header>
-      ${w ? `<button class="resume" data-go="#/w/${gid}"><span>Your ${group.name} Day<small>Saved ${dayLabel(w.date)}</small></span>
-        <span>${progress(w)}</span>${svgIcon('chevron')}</button>` : ''}
       <div class="chips" role="group" aria-label="Filter by equipment">
         ${EQUIPMENT_FILTERS.map((f) => `<button class="chip" data-filter="${f}" aria-pressed="${f === filter}">${f}</button>`).join('')}
       </div>
@@ -388,11 +394,12 @@ async function screenGroup(gid) {
       ${shown.length ? '' : '<div class="empty"><div class="e-t">Nothing with that equipment</div><div class="e-s">Try another filter.</div></div>'}
     </div>
     <div class="dock">
-      <div class="seg" role="group" aria-label="Exercises per session">
+      ${picked || group.day ? '' : `<div class="seg" role="group" aria-label="Exercises per session">
         <span class="seg-label">Exercises</span>
         ${LENGTHS.map((n) => `<button class="seg-btn" data-len="${n}" aria-pressed="${n === len}">${n}</button>`).join('')}
-      </div>
-      <button class="btn" data-build="${gid}">Build ${group.name} Day</button>
+      </div>`}
+      ${picked ? `<button class="btn go" data-go="#/w/${gid}"><span>${w.items.every((it) => !it.open) ? 'Your' : 'Continue'} ${group.name} Day<small>${progress(w)}</small></span></button>`
+    : `<button class="btn" data-build="${gid}">Build ${group.name} Day</button>`}
     </div>`;
 }
 
@@ -446,8 +453,8 @@ async function screenWorkout(gid) {
   /* Every position is a screen of its own, so back steps through them. The
      address says which one; without one, a day opens where there is something
      to do. `day` remembers where in the history this day began. */
-  const at = stopOf(w.items) ?? nextStop(w.items);
-  history.replaceState({ depth: depth(), day: history.state?.day ?? depth() }, '', dayHash(gid, at));
+  const at = stopOf(w.items) ?? firstOpen(w.items);
+  history.replaceState({ ...history.state, depth: depth(), day: history.state?.day ?? depth() }, '', dayHash(gid, at));
   shownDay = gid;
   return at;
 }
@@ -464,8 +471,9 @@ function stopOf(items) {
 let landing = ''; // the address to put in place of the one a jump back lands on
 
 /** `jump`: chosen by its number, which takes the place of the screen it leaves,
-    so tapping about never fills the history. */
-function goStop(gid, stop, jump = false) {
+    so tapping about never fills the history. `one`: Change on the full day, for
+    that one exercise only, so its pick leads back there. */
+function goStop(gid, stop, { jump = false, one = false } = {}) {
   stayHere();
   const hash = dayHash(gid, stop);
   const { day } = history.state;
@@ -474,8 +482,8 @@ function goStop(gid, stop, jump = false) {
     // `from` is the address one step back: going there again is a step back, or
     // the same screen would sit in the history twice and a back press do nothing.
     if (jump && history.state.from === hash) { history.back(); return; }
-    if (jump && parseRoute().stop !== 'all') history.replaceState(history.state, '', hash);
-    else history.pushState({ depth: depth() + 1, day, from: location.hash }, '', hash);
+    if (jump && parseRoute().stop !== 'all') history.replaceState({ ...history.state, one }, '', hash);
+    else history.pushState({ depth: depth() + 1, day, one, from: location.hash }, '', hash);
     render();
     return;
   }
@@ -643,17 +651,6 @@ document.addEventListener('click', async (ev) => {
     const gid = build.dataset.build;
     const mod = await loadGroup(gid);
     const filter = store.get(`gym.filter.${gid}`, 'All');
-    // A half-finished day is about to be replaced. A finished one is not worth
-    // asking about: building the next day is what comes after it.
-    const cur = loadWorkout(gid, mod.byId);
-    const ticked = doneCount(cur);
-    if ((ticked || cur?.picked) && ticked < cur.items.length && !await askFirst({
-      title: `Start a new ${mod.group.name} Day?`,
-      text: ticked
-        ? `You have ticked ${ticked} of ${cur.items.length} in your current day. A new day replaces it, and your ticks are lost.`
-        : 'You chose exercises yourself in your current day. A new day replaces them.',
-      yes: 'Start new',
-    })) return;
     saveWorkout(gid, {
       date: dateKey(), filter,
       items: openDay(buildWorkout(mod, filter, lengthFor(mod))),
@@ -663,7 +660,10 @@ document.addEventListener('click', async (ev) => {
   }
 
   const jump = ev.target.closest('[data-num]');
-  if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num, true); return; }
+  if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num, { jump: true }); return; }
+
+  const change = ev.target.closest('[data-change]');
+  if (change) { goStop(parseRoute().group, +change.dataset.change, { one: true }); return; }
 
   const pick = ev.target.closest('[data-pick]');
   const tick = ev.target.closest('[data-tick]');
@@ -682,7 +682,8 @@ document.addEventListener('click', async (ev) => {
       showPick(root, mod, w, i, gid, svgIcon);
       // The mark is seen first, then the next position comes in.
       clearTimeout(moveOn);
-      moveOn = setTimeout(() => goStop(gid, nextStop(w.items, i)), 450);
+      const next = history.state?.one ? firstOpen(w.items) : nextStop(w.items, i);
+      moveOn = setTimeout(() => goStop(gid, next), 450);
     } else {
       const i = +tick.dataset.tick;
       const on = w.items[i].done = !w.items[i].done;
@@ -703,14 +704,14 @@ document.addEventListener('click', async (ev) => {
     const mod = await loadGroup(gid);
     const cur = loadWorkout(gid, mod.byId);
     const filter = cur?.filter ?? 'All';
-    // With nothing ticked or chosen nothing is lost, so it stays one tap.
+    // A finished day has nothing left to lose.
     const ticked = doneCount(cur);
-    if ((ticked || cur?.picked) && !await askFirst({
-      title: `Pick your ${mod.group.name} Day again?`,
+    if (cur && ticked < cur.items.length && !await askFirst({
+      title: `Reset your ${mod.group.name} Day?`,
       text: ticked
-        ? `You have ticked ${ticked} of ${cur.items.length}. You start again from position 1, and your ticks are lost.`
-        : 'You start again from position 1, and this list is cleared.',
-      yes: 'Pick again',
+        ? `You have ticked ${ticked} of ${cur.items.length}. Your exercises and ticks are cleared, and you pick again from the first exercise.`
+        : 'Your exercises are cleared, and you pick again from the first one.',
+      yes: 'Reset',
     })) return;
     saveWorkout(gid, {
       date: dateKey(), filter,
@@ -718,26 +719,6 @@ document.addEventListener('click', async (ev) => {
     });
     releaseMedia(); // so it is drawn afresh, not moved to
     goReplace(dayHash(gid, 0));
-    return;
-  }
-
-  const clear = ev.target.closest('[data-clear]');
-  if (clear) {
-    const gid = clear.dataset.clear;
-    const mod = await loadGroup(gid);
-    const cur = loadWorkout(gid, mod.byId);
-    const ticked = doneCount(cur);
-    if (cur && !await askFirst({
-      title: `Clear your ${mod.group.name} Day?`,
-      text: ticked
-        ? `You have ticked ${ticked} of ${cur.items.length}. This removes the day and your ticks for good.`
-        : `This removes the day and its ${cur.items.length} exercises.`,
-      yes: 'Clear',
-    })) return;
-    try { localStorage.removeItem(workoutKey(gid)); } catch { /* ignore */ }
-    // The workout no longer exists, so leaving its entry in history would let
-    // back land on a dead screen. Replace it rather than pushing.
-    goReplace(`#/g/${gid}`);
     return;
   }
 

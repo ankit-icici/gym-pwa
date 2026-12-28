@@ -20,6 +20,12 @@ export const group = {
    */
   volume: { biceps: 3, triceps: 3, forearms: 1 },
   /*
+   * The owner's own plan, December 28, 2026: "4 biceps and 4 triceps. all
+   * biceps exercises first followed by triceps". It replaces the shares above,
+   * the session length and the finisher. Forearms stay in the exercise list.
+   */
+  day: { biceps: 4, triceps: 4 },
+  /*
    * What is recommended for each muscle, best first. Researched, not derived: see
    * "What gets recommended" in CLAUDE.md before changing an order.
    */
@@ -32,6 +38,7 @@ export const group = {
       next: [
         "incline-dumbbell-curl", "hammer-curl", "cable-curl", "machine-curl", "rope-hammer-curl",
         "preacher-curl", "one-arm-dumbbell-preacher-curl", "concentration-curl",
+        "spider-curl", "overhead-cable-curl",
       ],
     },
     triceps: {
@@ -62,7 +69,14 @@ export const group = {
 };
 
 export const exercises = [
-  /* ─────  BICEPS  (13)  ───── */
+  /* ─────  BICEPS  (14)  ───── */
+  {
+    id: "overhead-cable-curl", name: "Overhead Cable Curl",
+    equipment: "Cable", target: "biceps", pattern: "isolation",
+    secondary: ["forearms"],
+    level: "Intermediate", setsReps: "3 × 12–15",
+    cues: ["Stand between two high pulleys, arms out wide", "Curl both hands towards your ears", "Upper arms stay level with the shoulders"],
+  },
   {
     id: "barbell-curl", name: "Barbell Curl",
     equipment: "Barbell", target: "biceps", pattern: "isolation",

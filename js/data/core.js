@@ -19,6 +19,11 @@ export const group = {
    */
   volume: { lower_abs: 2, upper_abs: 2, obliques: 2 },
   /*
+   * The owner, December 28, 2026: "keep only 4 exercises for core". Four in all,
+   * so no finisher. The second lower-abs place is Claude's choice.
+   */
+  day: { lower_abs: 2, upper_abs: 1, obliques: 1 },
+  /*
    * What is recommended for each muscle, best first. Researched, not derived: see
    * "What gets recommended" in CLAUDE.md before changing an order.
    */

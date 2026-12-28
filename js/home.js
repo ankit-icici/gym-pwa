@@ -27,16 +27,16 @@ const icon = (id) => {
 
 const short = ({ line }) => line.replace(/ (done|picked)$/, '');
 
-/* One tap to the first four exercises, or back into a saved day. The group's
-   own list of exercises is beside it. */
+/* The big button builds a day, goes on picking one, or opens the day that is
+   picked. The group's own list of exercises is beside it. */
 const actions = ({ id, name, day }) => `
-  ${day ? `<button class="btn go" data-go="#/w/${id}"><span>${day.done === day.total ? 'Your' : 'Continue'} ${name} Day<small>${day.line}</small></span></button>`
+  ${day ? `<button class="btn go" data-go="#/w/${id}"><span>${day.set ? 'Your' : 'Continue'} ${name} Day<small>${day.line}</small></span></button>`
     : `<button class="btn go" data-build="${id}"><span>Build ${name} Day</span></button>`}
   <button class="btn btn-ghost" data-go="#/g/${id}" aria-label="All ${name} exercises">Exercises</button>`;
 
 /**
  * Draws the stage in `root` and starts it. `groups` are { id, name,
- * day: null | { done, total, line } }. It plays through the groups until it is
+ * day: null | { set, done, total, line } }, `set` once every position is picked. It plays through the groups until it is
  * touched, unless `still`. Returns a function that stops it.
  */
 export function mountHome(root, groups, { first = 0, still = false, onShow = () => {} }) {

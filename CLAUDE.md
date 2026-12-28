@@ -64,13 +64,16 @@ on every back tap and a phone swipe-back bounced the user forward again.
 - Only a tapped photograph uses a view transition. The browser ignores taps on
   anything inside one, so putting whole screens in it swallowed quick taps.
 - In-page controls must never push history. Filters and the session-length
-  selector re-render via `render()` or in place; ticking changes the row in
-  place; picking changes the
-  boards in place, and Pick again calls `screenWorkout()` directly. Clearing a day is the one exception that touches
+  selector re-render via `render()` or in place; ticking changes the clip in
+  place; picking changes the grids in place, and Reset day redraws in place. It is the one exception that touches
   history at all — it calls `goReplace()`, because the workout it was showing
   no longer exists.
 
 ## No group is special-cased
+
+**Superseded for Arms and Core on December 28, 2026**, by the owner's own numbers:
+see `group.day` under "Picking a day". The builder still names no group; it reads
+the plan from the data. The rest of this section is why the first plan went.
 
 Arms used to carry a fixed `group.plan` — 4 biceps, 3 triceps, 2 forearms,
 alternating bi/tri — introduced in commit a2ec42a and described there and in
@@ -143,7 +146,8 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
 - **Gym-floor muscle names, never anatomical Latin.** "Lats", "Upper Back",
   "Lower Back", "Rear Delts" — see `MUSCLES` in `js/anatomy.js`. Applies to all
   user-visible text.
-- Session length is selectable (4/5/6), plus the bodyweight finisher on top.
+- Session length is selectable (4/5/6), plus the bodyweight finisher on top;
+  Arms (8) and Core (4) have a fixed plan instead, see "Picking a day".
 - **How much of a day each muscle gets is `group.volume`, not list order.**
   Two things a group declares are easy to conflate and must not be:
   `group.regions` is *execution* order, `group.volume` is *how much work the
@@ -160,14 +164,13 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
   built" below. This replaced a generator that picked at random inside each
   muscle, which could hand you three pulldown variations, four machines in a
   row, or a back day that put the biceps under all six exercises.
-- **Every day ends on a bodyweight movement**, on top of the chosen length —
+- **Every day ends on a bodyweight movement** (not Arms and Core, which have a
+  plan of their own), on top of the chosen length —
   the user asked for it as a "+1", so it is not one of the N exercises and the
   length selector does not count it.
-- **Ask before a day is lost** (asked for on December 27, 2026, for Clear and
-  what is now Pick again). `askFirst()` in `js/app.js`. The exact triggers are Claude's
-  choice: Clear always asks; Pick again asks once anything is ticked or an
-  exercise was chosen by hand (`picked` on the saved day); Build, on the group
-  screen, asks the same of an unfinished day it would replace.
+- **Ask before a day is lost** (asked for on December 27, 2026). `askFirst()` in
+  `js/app.js`. Reset day asks unless every exercise is ticked. Build never has a
+  day to lose: it is only offered while nothing is picked.
 - **A day is saved under the phone's own date**, via `dateKey()` in
   `js/workout.js`. Never `toISOString()`: it is UTC, so days built in India
   before 5:30 am got yesterday's date. `test-builder.mjs` checks this.
@@ -275,13 +278,34 @@ be recommended again"; and at the end "the full day with all selected exercises
 with big thumbnails (all videos playing) with the option to change them", since
 a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
 
-- **Home builds.** `data-build` on home goes straight to `#/w/<group>/1`. The
-  list of exercises, with the length and equipment choices, is the button
-  beside it. A day with no pick yet, or finished on an earlier date, counts as
-  none on home, so the button builds.
+- **Home, in three states** (the owner, later on December 28, 2026: "once all the
+  selections are made, then always full day page must come and not the
+  selections page until the user clicks reset or change the day"). No pick yet:
+  "Build", to the first grid. Part picked: "Continue", to the first open grid.
+  All picked: "Your ... Day", to the whole day, however old it is. The group page's
+  own button is the same three. The list of exercises, with the length and
+  equipment choices, is the button beside it; the length shows only while there
+  is no pick, because only a new day uses it.
+- **A pick always leads to the next position**, picked before or not
+  (`nextStop`), and the last one to the whole day. Only a pick that began with
+  Change on the whole day (`history.state.one`) leads back there. Before, a pick
+  led to the next *open* position, so on a saved day every pick jumped to the
+  whole day, which the owner reported.
+- **Reset day**, at the top of the whole day, is the only way to start over. It
+  asks unless everything is ticked. It replaced "Pick again" and "Clear".
+- **Days older versions left** (`isLeftover`): one the user never picked, or not
+  the size of the group's plan, makes way for a new one, unless it was ticked in
+  the last 12 hours.
+- **Arms and Core have a plan of their own** (`group.day`), the owner's words,
+  December 28, 2026: "keep only 4 exercises for core", "arms should have 8 exercise -
+  4 biceps and 4 triceps. all biceps exercises first followed by triceps". One
+  muscle at a time in that order, no finisher, no length choice, and forearms are
+  only in the list. `size` in `js/app.js` repeats the number for home. That core
+  gives two of its four to lower abs is Claude's choice. Overhead cable curl was
+  added so the fourth biceps grid still has four different exercises.
 - **Every position is a screen of its own**, `#/w/<group>/<n>`, and the whole
   day is `#/w/<group>/all`. Nothing scrolls between them: a pick marks the clip,
-  450 ms later the next open position slides in. Each is a history entry, so
+  450 ms later the next position slides in. Each is a history entry, so
   back steps through them; a jump by number replaces the one it leaves. `goStop('all')` first jumps back to where the day
   began (`history.state.day`) and puts the whole day there, so back from it
   leaves the day. Taps are ignored while a screen slides, and for
@@ -310,7 +334,7 @@ a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
   left alone, even two variants.
 - A day built for one kind of equipment shows each exercise in the variant that
   uses it, those first.
-- "Pick again" for Rebuild, and the page being dark in both themes, were
+- The page being dark in both themes, and the wording of the buttons, were
   Claude's decisions.
 - `js/frame.js` holds where the lifter is in each photo; a new exercise needs an
   entry there and a place in `js/variants.js` (`tools/validate.mjs` checks both).
@@ -371,7 +395,7 @@ the time. For side abs the cable twists sit above the weighted side bend because
 Yates avoided weighted side work for the sake of his waist.
 
 Saved workouts are left alone — an in-progress day built by an older version
-keeps its shape until the user hits Pick again or Clear, rather than being
+keeps its shape until the user hits Reset day, rather than being
 silently rewritten underneath them.
 
 Both rules degrade on their own rather than needing special cases. A muscle
@@ -438,11 +462,11 @@ js/variants.js        which exercises are the same exercise
 js/focus.js           where the lifter is in each photo, for the thumbnails
 js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
-js/data/<group>.js    six groups, 238 exercises, 10+ per region:
+js/data/<group>.js    six groups, 239 exercises, 10+ per region:
                         back 46 (lats, upper back, lower back, rear delts)
                         chest 31 (mid, upper, lower)
                         shoulders 37 (front delts, side delts, traps; rear delts come from back)
-                        arms 39 (biceps, triceps, forearms)
+                        arms 40 (biceps, triceps, forearms)
                         legs 49 (quads, hamstrings, glutes, calves)
                         core 36 (lower abs, upper abs, obliques)
 fonts/                Jost (SIL Open Font License), self-hosted for offline use
@@ -627,5 +651,5 @@ an uninstalled browser; the service worker precaches with `cache: 'reload'` so
 a CACHE bump always fetches fresh files.
 
 A saved workout is never rewritten underneath the user. An in-progress day
-built by an older version keeps its shape until they hit Pick again or Clear — so
+built by an older version keeps its shape until they hit Reset day — so
 after changing the builder, clear `localStorage` before judging the output.

@@ -20,9 +20,10 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
   buildWorkout, slotAlternatives, slotOptions, openDay, pickFor, recommended, regionSequence, slotCounts, orderDay, repBucket,
-  leadsWithCompound, dateKey, withAbs,
+  leadsWithCompound, dateKey, withAbs, planLength,
 } from '../js/workout.js';
 import { variantOf } from '../js/variants.js';
+import { nextStop } from '../js/board.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LENGTHS = [4, 5, 6];
@@ -47,10 +48,14 @@ const lines = (ids) => new Set(ids.map(variantOf));
 for (const mod of mods) {
   const { group, byId, exercises } = mod;
   const gid = group.id;
+  /* Arms and Core have a plan of the owner's own: a fixed number of exercises
+     per muscle, one muscle at a time, and no finisher. */
+  const plan = group.day && Object.entries(group.day).flatMap(([r, n]) => Array(n).fill(r));
+  const lengths = plan ? [planLength(group)] : LENGTHS;
 
   /* Slot allocation: every muscle is represented before any is doubled, and
      the shares add up to the length asked for. */
-  for (const len of LENGTHS) {
+  for (const len of plan ? [] : LENGTHS) {
     const counts = slotCounts(group.regions, len, group.volume);
     const total = counts.reduce((a, b) => a + b, 0);
     if (total !== len) note(`${gid}/${len}: slots add up to ${total}, not ${len}`);
@@ -63,7 +68,7 @@ for (const mod of mods) {
     if (regionSequence(group, len).length !== len) note(`${gid}/${len}: regionSequence length`);
   }
 
-  for (const len of LENGTHS) {
+  for (const len of lengths) {
     for (const filter of FILTERS) {
       const where = `${gid}/${len}/${filter}`;
       for (let draw = 0; draw < DRAWS; draw++) {
@@ -89,11 +94,13 @@ for (const mod of mods) {
         if (bonus.length && byId[bonus[0].id].equipment !== 'Bodyweight') {
           note(`${where}: finisher "${bonus[0].id}" is not a bodyweight movement`);
         }
-        if (!bonus.length && filter !== 'Bodyweight') note(`${where}: no finisher`);
+        if (plan && bonus.length) note(`${where}: a planned day has a finisher`);
+        if (plan && main.map((e) => e.target).join() !== plan.join()) note(`${where}: not in the plan's order: ${main.map((e) => e.target).join()}`);
+        if (!plan && !bonus.length && filter !== 'Bodyweight') note(`${where}: no finisher`);
 
         /* Coverage: every muscle in the group gets trained. */
         const hit = new Set(main.map((e) => e.target));
-        for (const region of group.regions) {
+        for (const region of plan ?? group.regions) {
           if (!hit.has(region)) note(`${where}: trains nothing for ${region}`);
         }
 
@@ -101,7 +108,7 @@ for (const mod of mods) {
         let afterIsolation = false;
         for (const e of main) {
           if (e.pattern === 'isolation') afterIsolation = true;
-          else if (afterIsolation) note(`${where}: compound "${e.id}" placed after isolation work`);
+          else if (afterIsolation && !plan) note(`${where}: compound "${e.id}" placed after isolation work`);
         }
         const blocks = [];
         for (const e of main.filter((x) => x.pattern === 'isolation')) {
@@ -219,14 +226,14 @@ for (const mod of mods) {
     }
   }
   /* Lower than it was: a machine press is a sound way to open shoulders. */
-  if (wantsAnchor && anchored < 120) {
+  if (!plan && wantsAnchor && anchored < 120) {
     note(`${gid}: only ${anchored / 2}% of days are anchored by a heavy compound`);
   }
   if (days.size < MIN_DISTINCT) {
     note(`${gid}: only ${days.size} distinct days in 200 rebuilds — Rebuild is not rebuilding`);
   }
   /* Low, because half of all good ab work is on a cable or on the floor. */
-  if (spread < 50) {
+  if (spread < (plan?.length < 6 ? 25 : 50)) {
     note(`${gid}: only ${spread / 2}% of days use three or more kinds of equipment`);
   }
 }
@@ -238,6 +245,21 @@ for (const mod of mods) {
   const out = orderDay(picked, mod.group);
   if (out.length !== picked.length || new Set(out).size !== picked.length) {
     note('orderDay changed the contents of a day rather than only its order');
+  }
+}
+
+/* The owner's plans, December 28, 2026. */
+for (const [gid, want] of [['arms', 'biceps,biceps,biceps,biceps,triceps,triceps,triceps,triceps'], ['core', 'lower_abs,lower_abs,upper_abs,obliques']]) {
+  const got = regionSequence(mods.find((m) => m.group.id === gid).group).join();
+  if (got !== want) note(`${gid}: the plan is ${got}, expected ${want}`);
+}
+
+/* Which screen a pick leads to: the next in the sequence, picked before or not. */
+{
+  const day = (open) => [...open].map((c) => ({ open: c === 'o' }));
+  for (const [open, from, want] of [['oooo', 0, 1], ['xxxx', 0, 1], ['xxoo', 0, 1], ['xxxx', 3, 'all'], ['xoxx', 3, 1]]) {
+    const got = nextStop(day(open), from);
+    if (got !== want) note(`nextStop: from ${from} in ${open} goes to ${got}, expected ${want}`);
   }
 }
 

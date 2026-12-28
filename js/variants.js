@@ -56,6 +56,7 @@ const SAME = [
   'incline-dumbbell-curl',
   'spider-curl',
   'concentration-curl',
+  'overhead-cable-curl',
   'hammer-curl rope-hammer-curl cross-body-hammer-curl',
   'close-grip-bench-press smith-close-grip-press',
   'cable-pushdown rope-pushdown',

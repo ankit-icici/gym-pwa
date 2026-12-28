@@ -43,7 +43,7 @@ const isSet = (items) => items.every((it) => !it.open);
 
 /* The whole day, to train from: every exercise as a large clip, all playing. */
 const wholeDay = (mod, items, gid, icon) => `
-      <h2 tabindex="-1">Your full day</h2>
+      <div class="day-top"><h2 tabindex="-1">Your full day</h2><button class="reset" data-regen="${gid}">Reset day</button></div>
       <ol class="wall">
         ${items.map((it, i) => {
           const e = mod.byId[it.id];
@@ -52,14 +52,10 @@ const wholeDay = (mod, items, gid, icon) => `
             <span class="clip-num">${num(it, i)}</span>
             <button class="tick" data-tick="${i}" aria-pressed="${it.done}" aria-label="Mark ${e.name} ${it.done ? 'not done' : 'done'}">${icon('check')}</button>
             <div class="clip-text"><span class="clip-name">${tidy(e.name)}</span><span class="clip-kit">${e.setsReps}</span></div>
-            <button class="clip-change" data-num="${i}" aria-label="Change ${e.name}">Change</button>
+            <button class="clip-change" data-change="${i}" aria-label="Change ${e.name}">Change</button>
           </li>`;
         }).join('')}
-      </ol>
-      <div class="btn-row">
-        <button class="btn btn-ghost" data-regen="${gid}">Pick again</button>
-        <button class="btn btn-ghost" data-clear="${gid}">Clear</button>
-      </div>`;
+      </ol>`;
 
 export function dayHtml(mod, { items, filter }, gid, icon) {
   const set = isSet(items);
@@ -77,12 +73,15 @@ export function dayHtml(mod, { items, filter }, gid, icon) {
   </div>`;
 }
 
-/** Where a day opens, and where a pick leads: the next open position, or the whole day. */
-export function nextStop(items, from = -1) {
-  const later = items.findIndex((it, i) => i > from && it.open);
-  const any = later < 0 ? items.findIndex((it) => it.open) : later;
-  return any < 0 ? 'all' : any;
+/** Where a day opens: the first position still open, or the whole day. */
+export function firstOpen(items) {
+  const i = items.findIndex((it) => it.open);
+  return i < 0 ? 'all' : i;
 }
+
+/** Where a pick leads: always the next position in the sequence, picked before
+    or not. The last one leads to whatever was skipped, or to the whole day. */
+export const nextStop = (items, from) => (from + 1 < items.length ? from + 1 : firstOpen(items));
 
 const stopAt = (root, stop) => root.querySelector(`[data-screen-at="${stop}"]`);
 const place = (el) => (el.dataset.screenAt === 'all' ? 99 : +el.dataset.screenAt);
