@@ -83,6 +83,7 @@ let shownDay = null;    // the group whose day is on screen
 let drawnAt = 0;        // when the screen was last drawn
 let building = false;   // a day has just been asked for
 let moveOn = 0;         // the timer that leaves a position once it is picked
+let filled = false;     // whether that pick filled a position that was open
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function releaseMedia() {
@@ -149,11 +150,12 @@ const saveWorkout = (gid, w) => store.set(workoutKey(gid), { ...w, at: Date.now(
    it, not the user), or an Arms or Core day from before their plans. One ticked
    in the last 12 hours is being trained, so it stays until it is reset. */
 if (!store.get('gym.daysTidied', false)) {
-  const PICKING_SINCE = Date.parse('2026-12-28T20:54:00+05:30');
+  const PICKING_SINCE = Date.parse('2026-12-28T21:18:00+05:30');
   const SIZE = { arms: 8, core: 4 };
   for (const { id } of REGISTRY) {
     const w = store.get(workoutKey(id), null);
-    if (!Array.isArray(w?.items)) continue;
+    if (w === null) continue;
+    if (!Array.isArray(w.items)) { try { localStorage.removeItem(workoutKey(id)); } catch { /* ignore */ } continue; } // unreadable
     const at = w.at ?? 0;
     const chosenByApp = w.items.every((it) => !it.open) && (!w.picked || w.date < '2026-12-28' || at < PICKING_SINCE);
     const old = chosenByApp || (SIZE[id] && w.items.length !== SIZE[id]);
@@ -683,7 +685,8 @@ document.addEventListener('click', async (ev) => {
       const i = +pick.dataset.at;
       // Tapping the same clip again does not restart the wait.
       if (moveOn && !w.items[i].open && w.items[i].id === pick.dataset.pick) return;
-      const filled = !!w.items[i].open;
+      // Choosing again before the screen moves is still the same pick.
+      filled = !!w.items[i].open || (!!moveOn && filled);
       w.items = pickFor(mod, w.items, i, pick.dataset.pick, w.filter);
       w.picked = true; // a day the user shaped is asked about before it goes
       saveWorkout(gid, w);
