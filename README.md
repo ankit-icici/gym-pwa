@@ -10,7 +10,7 @@ If you are an AI assistant picking this project up, read `CLAUDE.md` first.
 demonstrates every movement with real photography, names the muscle each one
 trains, and builds an ordered training day in one tap.
 
-All six muscle groups are live — **233 exercises**, at least 10 per target
+All six muscle groups are live — **238 exercises**, at least 10 per target
 area, every one demonstrated with real photography and placed only under the
 muscle it primarily trains:
 
@@ -18,10 +18,10 @@ muscle it primarily trains:
 | --- | --- | --- |
 | Back | Lats · Upper Back · Lower Back · Rear Delts | 46 |
 | Chest | Mid · Upper · Lower | 31 |
-| Shoulders | Front Delts · Side Delts · Traps | 33 |
+| Shoulders | Front Delts · Side Delts · Traps | 37 |
 | Arms | Biceps · Triceps · Forearms | 39 |
 | Legs | Quads · Hamstrings · Glutes · Calves | 49 |
-| Core | Lower Abs · Upper Abs · Obliques | 35 |
+| Core | Lower Abs · Upper Abs · Obliques | 36 |
 
 ## What it does
 
@@ -90,7 +90,7 @@ sw.js                 service worker (offline shell, photos included)
 css/app.css           design tokens + all styling
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder (pure, no DOM — see tools/test-builder.mjs)
-js/board.js           a day: four clips per position, then the whole-day list
+js/board.js           a day: four clips per position, then the whole day, playing
 js/frame.js           where the lifter is in each photo
 js/focus.js           where the lifter is in each photo, for thumbnails
 js/home.js            the home screen

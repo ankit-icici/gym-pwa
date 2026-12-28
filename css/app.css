@@ -148,8 +148,8 @@ html:has([data-screen="workout"]) { background: #0b1612; }
   .four[data-n="4"] .clip:nth-child(n + 3) .clip-tick { top: auto; bottom: 10px; }
 }
 /* A wide tile: the photo may stop short of the sides, where it fades into its own blur. */
-@container (min-aspect-ratio: 13 / 10) {
-  .clip .clip-ph .clip-in { --hp: min(125cqh, max(calc((100cqh - var(--word)) / var(--bh)), 60cqh)); --wp: calc(var(--hp) * 1.5); left: calc(50cqw - var(--wp) / 2); -webkit-mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+@container (min-aspect-ratio: 6 / 5) {
+  .clip .clip-ph .clip-in { --hp: min(125cqh, calc(100cqw / 1.5 / var(--bw)), max(calc((100cqh - var(--word)) / var(--bh)), 60cqh)); --wp: calc(var(--hp) * 1.5); left: clamp(min(0px, calc(100cqw - var(--wp))), calc(50cqw - var(--cx) * var(--wp)), max(0px, calc(100cqw - var(--wp)))); -webkit-mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); mask-image: linear-gradient(#000 86%, transparent), linear-gradient(90deg, transparent, #000 12% 88%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 }
 .pick-one { position: absolute; z-index: 3; left: 50%; top: 50%; translate: -50% -50%; padding: 4px 14px 5px; background: var(--bg); border-radius: 20px; font: 400 20px/1.1 var(--font); white-space: nowrap; pointer-events: none; }
 .clip::before { content: ""; position: absolute; inset: 0; z-index: 3; box-shadow: inset 0 0 0 0 var(--mark); transition: box-shadow .25s; } .clip.is-on::before { box-shadow: inset 0 0 0 3px var(--mark); }
@@ -163,7 +163,8 @@ html:has([data-screen="workout"]) { background: #0b1612; }
 .day-all { min-height: calc(100vh - 52px - env(safe-area-inset-top) - var(--nums)); min-height: calc(100svh - 52px - env(safe-area-inset-top) - var(--nums)); display: flex; flex-direction: column; }
 .day-all h2 { font: 300 26px/1.1 var(--font); letter-spacing: -.015em; padding: 2px var(--pad) 8px; } .day-all .btn-row { padding: 16px var(--pad) 18px; margin: 0; }
 .wall { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(264px, 1fr); gap: 3px; } .wall > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-.done-clip, .done-clip[data-long] { --word: 96px; } .done-clip[data-long] { --word: 112px; } .clip-how { position: absolute; inset: 0; width: 100%; } .clip-how:focus-visible { outline-offset: -7px; }
+.done-clip, .done-clip[data-long] { --word: 96px; } .done-clip[data-long] { --word: 112px; } @media (max-width: 340px) { .done-clip { --word: 112px; } .done-clip[data-long] { --word: 132px; } }
+.clip-how { position: absolute; inset: 0; width: 100%; } .clip-how:focus-visible { outline-offset: -7px; }
 .done-clip::before { display: none; } .done-clip::after { pointer-events: none; height: 170px; } .done-clip .clip-text { inset: auto 10px 46px; justify-items: start; text-align: left; pointer-events: none; }
 .clip-num { position: absolute; z-index: 2; left: 10px; top: 8px; font-size: 26px; font-weight: 300; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px #0b1612, 0 0 4px #0b1612; pointer-events: none; }
 .clip-change { position: absolute; z-index: 2; left: 0; bottom: 2px; min-height: 44px; padding: 0 14px 0 10px; color: var(--mark); font-weight: var(--strong); font-size: 16px; }

@@ -264,29 +264,52 @@ muscles, prescribed by effort rather than by a rep count.
 
 ### Picking a day
 
-On December 28, 2026 the owner asked for the day page to look like an Instagram
-reel: four exercises on screen at once, all four clips playing without a tap,
-each tagged Recommended, "just top 4 exercises" for the position, the others
-gone. Then: "single list showing the whole day should come after all the
-selections are made". So (`js/board.js`, fed by `slotOptions`):
+The owner's requests, all December 28, 2026, in order: the day page like an
+Instagram reel, four clips playing at once with no "others"; then the home
+button "should directly take the 4-exercise grid for the first exercise", one
+grid leading to the next, because days "one below the other ... a fast scroll
+may skip"; "only 1 out of 4 should have recommendation tag"; no variants of the
+same exercise in a grid, and once one is picked neither it nor a variant "should
+be recommended again"; and at the end "the full day with all selected exercises
+with big thumbnails (all videos playing) with the option to change them", since
+a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
 
-- One screen per position with four clips, words meeting in the middle. A tap
-  picks, and after half a second the next open position comes up. The last pick
-  leads to the list, which is where a day is ticked, changed and cleared.
+- **Home builds.** `data-build` on home goes straight to `#/w/<group>/1`. The
+  list of exercises, with the length and equipment choices, is the button
+  beside it. A day with no pick yet, or finished on an earlier date, counts as
+  none on home, so the button builds.
+- **Every position is a screen of its own**, `#/w/<group>/<n>`, and the whole
+  day is `#/w/<group>/all`. Nothing scrolls between them: a pick marks the clip,
+  450 ms later the next open position slides in. Each is a history entry, so
+  back steps through them. `goStop('all')` first jumps back to where the day
+  began (`history.state.day`) and puts the whole day there, so back from it
+  leaves the day. Taps are ignored while a screen slides.
+- **One tag**, on the first clip. The order is the ranking below.
+- **Variants** are authored in `js/variants.js`: same movement, only the
+  equipment, grip, stance or one arm changed. Exactly one line per exercise.
+  Both the builder and `slotOptions` go by line. So a grid can have three clips,
+  now and then two, where a muscle has no other different exercise left (upper
+  chest, traps, front and side delts, third positions). Showing fewer rather
+  than a variant is Claude's decision. Five exercises were added for this:
+  one-arm landmine press, lateral to front raise, scaption, kettlebell high
+  pull, dead bug; they rank below the established ones.
+- **The finisher** tops up with Core's bodyweight work (`withAbs`), because a
+  chest day owns only push-ups and dips. Claude's decision too.
+- The whole day: large clips two across, tick, sets, Change, photo to the
+  how-to. A Change comes back to it, where it was scrolled.
 - A new day starts with every position `open`: the builder's exercise there is
-  a stand-in that sets the muscle, and does not block it elsewhere. `pickFor`
-  replaces a stand-in that somebody picks for another position. Days saved
-  before v25 have no `open` and go straight to the list.
-- Only a bodyweight finisher can show fewer than four: Shoulders owns two, Arms three.
-- A day built for one kind of equipment leads with it. Where nothing with it is
-  recommended, the first clip is the builder's own choice and says "Cable
-  pick" and so on, never Recommended.
-- Moving on by itself, "Pick again" for Rebuild, and the page being dark in both
-  themes were Claude's decisions, not requests.
+  a stand-in that sets the muscle and takes nothing away elsewhere. Days saved
+  before v25 have no `open` and go straight to the whole day; what they hold is
+  left alone, even two variants.
+- A day built for one kind of equipment shows each exercise in the variant that
+  uses it, those first.
+- "Pick again" for Rebuild, and the page being dark in both themes, were
+  Claude's decisions.
 - `js/frame.js` holds where the lifter is in each photo; a new exercise needs an
-  entry (`tools/validate.mjs` checks). The tile sizes the photo so the lifter is
-  whole and clear of the words.
-- `tools/test-builder.mjs` picks whole days at random and asserts all of this.
+  entry there and a place in `js/variants.js` (`tools/validate.mjs` checks both).
+  The tile sizes the photo so the lifter is whole and clear of the words. A
+  wide tile lets the photo stop short of its sides instead of cutting a head.
+- `tools/test-builder.mjs` picks whole days, in order and at random, and asserts all of this.
 
 ### What gets recommended
 
@@ -297,7 +320,7 @@ not be random". So the ranking is authored data, `group.best` in each
 - `first`: for the first exercise of a muscle in the day. `next`: for once the
   muscle is already worked. `late` (lower back only): for the fourth position on,
   when a heavy deadlift no longer makes sense. `finisher`: bodyweight, to end on.
-- `recommendFor()` skips what the day already has and moves a repeat of the same
+- `recommendFor()` skips what the day already has, in any variant, and moves a repeat of the same
   motion down a few places (`REPEAT_DROP`), so a pushdown follows a press but a
   second pushdown does not.
 - **A built day is made of these too.** `chooseRanked` draws from the top four
@@ -306,7 +329,7 @@ not be random". So the ranking is authored data, `group.best` in each
   a top choice for where it ended up. The older scorer now only decides when a
   chosen equipment has no recommendation. A first version added the ranking to
   that scorer and the scorer won: every leg day opened on the same squat.
-  `test-builder.mjs` now fails if a first choice is rare or anything takes over.
+  `test-builder.mjs` now checks that a muscle's first position is tagged with its first choice.
   Building this way was Claude's decision, not a request.
 
 **How strong the evidence is.** Read honestly before changing an order, and
@@ -400,20 +423,21 @@ index.html            app shell
 css/app.css           design tokens + all styling (light + dark)
 js/app.js             router, screens, demo player, theme
 js/workout.js         the day builder — pure, no DOM, so it can be tested
-js/board.js           a day: four clips per position, then the whole-day list
+js/board.js           a day: four clips per position, then the whole day, playing
 js/frame.js           where the lifter is in each photo, for the tall clips
 js/home.js            the home screen: the stage, its icons and buttons
 js/figure.js          outlines of the muscle figure in the home icons (MIT)
+js/variants.js        which exercises are the same exercise
 js/focus.js           where the lifter is in each photo, for the thumbnails
 js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
-js/data/<group>.js    six groups, 233 exercises, 10+ per region:
+js/data/<group>.js    six groups, 238 exercises, 10+ per region:
                         back 46 (lats, upper back, lower back, rear delts)
                         chest 31 (mid, upper, lower)
-                        shoulders 33 (front delts, side delts, traps)
+                        shoulders 37 (front delts, side delts, traps)
                         arms 39 (biceps, triceps, forearms)
                         legs 49 (quads, hamstrings, glutes, calves)
-                        core 35 (lower abs, upper abs, obliques)
+                        core 36 (lower abs, upper abs, obliques)
 fonts/                Jost (SIL Open Font License), self-hosted for offline use
 img/lift/             demonstration photos (public domain, relit), <id>-0/-1.jpg
 manifest.webmanifest  PWA manifest (app name, icons, standalone display)
