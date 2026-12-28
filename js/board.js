@@ -79,9 +79,13 @@ export function firstOpen(items) {
   return i < 0 ? 'all' : i;
 }
 
-/** Where a pick leads: always the next position in the sequence, picked before
-    or not. The last one leads to whatever was skipped, or to the whole day. */
-export const nextStop = (items, from) => (from + 1 < items.length ? from + 1 : firstOpen(items));
+/** Where a pick leads: the next position in the sequence, picked before or not.
+    The last one leads to whatever was skipped, or to the whole day; so does a
+    pick that `filled` the only position still open, wherever that was. */
+export function nextStop(items, from, filled = false) {
+  const open = firstOpen(items);
+  return from + 1 >= items.length || (filled && open === 'all') ? open : from + 1;
+}
 
 const stopAt = (root, stop) => root.querySelector(`[data-screen-at="${stop}"]`);
 const place = (el) => (el.dataset.screenAt === 'all' ? 99 : +el.dataset.screenAt);

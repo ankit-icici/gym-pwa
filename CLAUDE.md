@@ -287,20 +287,21 @@ a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
   equipment choices, is the button beside it; the length shows only while there
   is no pick, because only a new day uses it.
 - **A pick always leads to the next position**, picked before or not
-  (`nextStop`), and the last one to the whole day. Only a pick that began with
+  (`nextStop`), and the last one, or the one that
+  fills the only gap, to the whole day. Only a pick that began with
   Change on the whole day (`history.state.one`) leads back there. Before, a pick
   led to the next *open* position, so on a saved day every pick jumped to the
   whole day, which the owner reported.
 - **Reset day**, at the top of the whole day, is the only way to start over. It
   asks unless everything is ticked. It replaced "Pick again" and "Clear".
-- **Days older versions left** (`isLeftover`): one the user never picked, or not
-  the size of the group's plan, makes way for a new one, unless it was ticked in
-  the last 12 hours.
+- **Days older versions left** are tidied once (`gym.daysTidied` in `js/app.js`):
+  one the app chose, from before the four-clip picking went live, or an Arms or
+  Core day of another size, is removed unless it was ticked in the last 12 hours.
 - **Arms and Core have a plan of their own** (`group.day`), the owner's words,
   December 28, 2026: "keep only 4 exercises for core", "arms should have 8 exercise -
   4 biceps and 4 triceps. all biceps exercises first followed by triceps". One
   muscle at a time in that order, no finisher, no length choice, and forearms are
-  only in the list. `size` in `js/app.js` repeats the number for home. That core
+  only in the list. That core
   gives two of its four to lower abs is Claude's choice. Overhead cable curl was
   added so the fourth biceps grid still has four different exercises.
 - **Every position is a screen of its own**, `#/w/<group>/<n>`, and the whole

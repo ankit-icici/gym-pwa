@@ -257,8 +257,8 @@ for (const [gid, want] of [['arms', 'biceps,biceps,biceps,biceps,triceps,triceps
 /* Which screen a pick leads to: the next in the sequence, picked before or not. */
 {
   const day = (open) => [...open].map((c) => ({ open: c === 'o' }));
-  for (const [open, from, want] of [['oooo', 0, 1], ['xxxx', 0, 1], ['xxoo', 0, 1], ['xxxx', 3, 'all'], ['xoxx', 3, 1]]) {
-    const got = nextStop(day(open), from);
+  for (const [open, from, want, filled] of [['xooo', 0, 1, true], ['xxxx', 0, 1], ['xxoo', 0, 1], ['xxxx', 3, 'all', true], ['xoxx', 3, 1, true], ['xxxx', 0, 'all', true]]) {
+    const got = nextStop(day(open), from, filled);
     if (got !== want) note(`nextStop: from ${from} in ${open} goes to ${got}, expected ${want}`);
   }
 }

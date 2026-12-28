@@ -26,7 +26,6 @@ const PATTERNS = ['compound', 'isolation'];
 const problems = [];
 const note = (msg) => problems.push(msg);
 
-const app = await readFile(path.join(ROOT, 'js/app.js'), 'utf8');
 const groupFiles = (await readdir(path.join(ROOT, 'js/data'))).filter((f) => f.endsWith('.js'));
 const photos = new Set(await readdir(path.join(ROOT, 'img/lift')));
 
@@ -38,11 +37,6 @@ for (const file of groupFiles) {
   const mod = await import(path.join(ROOT, 'js/data', file));
   const { group, exercises, byId } = mod;
   const gid = group.id;
-
-  /* Home knows how long a planned day is without loading the group. */
-  const plan = Object.values(group.day ?? {}).reduce((x, y) => x + y, 0);
-  const size = +(app.match(new RegExp(`id: '${gid}',.*?size: (\\d+)`))?.[1] ?? 0);
-  if (plan !== size) note(`${gid}: its day has ${plan} exercises, js/app.js says size ${size}`);
 
   if (`${gid}.js` !== file) note(`${file}: group.id is "${gid}" but the filename says otherwise`);
   // Rendered straight into the group hero; missing it prints "undefined".

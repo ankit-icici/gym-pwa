@@ -10,15 +10,13 @@ import { mountHome } from './home.js';
    To add a group: write js/data/<id>.js in the shape of back.js, drop its
    demonstration photos in img/lift/, and flip `ready` here.
    ============================================================ */
-/* `size`: how many exercises the group's own plan has (`group.day` in its data),
-   here too so home can tell a day saved before the plan without loading it. */
 const REGISTRY = [
   { id: 'back',      name: 'Back',      ready: true, load: () => import('./data/back.js') },
   { id: 'chest',     name: 'Chest',     ready: true, load: () => import('./data/chest.js') },
   { id: 'shoulders', name: 'Shoulders', ready: true, load: () => import('./data/shoulders.js') },
-  { id: 'arms',      name: 'Arms',      ready: true, size: 8, load: () => import('./data/arms.js') },
+  { id: 'arms',      name: 'Arms',      ready: true, load: () => import('./data/arms.js') },
   { id: 'legs',      name: 'Legs',      ready: true, load: () => import('./data/legs.js') },
-  { id: 'core',      name: 'Core',      ready: true, size: 4, load: () => import('./data/core.js') },
+  { id: 'core',      name: 'Core',      ready: true, load: () => import('./data/core.js') },
 ];
 
 const EQUIPMENT_FILTERS = ['All', 'Machine', 'Cable', 'Barbell', 'Dumbbell', 'Bodyweight'];
@@ -146,21 +144,30 @@ const workoutKey = (gid) => `gym.workout.${gid}`;
 /** `at` is when the day was last touched, so home can offer the latest one. */
 const saveWorkout = (gid, w) => store.set(workoutKey(gid), { ...w, at: Date.now() });
 
-/** A day an older version left behind: built without the user picking it, or
-    not the size of the group's plan. It makes way for a new one, unless it is
-    being trained right now. */
-function isLeftover(gid, w) {
-  const { size } = REGISTRY.find((g) => g.id === gid) ?? {};
-  const notPicked = !w.picked && w.items.every((it) => !it.open);
-  if (!notPicked && (!size || w.items.length === size)) return false;
-  return !doneCount(w) || Date.now() - (w.at ?? 0) > 12 * 36e5;
+/* Once, on the first start of this version: days older versions left make way.
+   That is a day from before exercises were picked four at a time (the app chose
+   it, not the user), or an Arms or Core day from before their plans. One ticked
+   in the last 12 hours is being trained, so it stays until it is reset. */
+if (!store.get('gym.daysTidied', false)) {
+  const PICKING_SINCE = Date.parse('2026-12-28T20:54:00+05:30');
+  const SIZE = { arms: 8, core: 4 };
+  for (const { id } of REGISTRY) {
+    const w = store.get(workoutKey(id), null);
+    if (!Array.isArray(w?.items)) continue;
+    const at = w.at ?? 0;
+    const chosenByApp = w.items.every((it) => !it.open) && (!w.picked || w.date < '2026-12-28' || at < PICKING_SINCE);
+    const old = chosenByApp || (SIZE[id] && w.items.length !== SIZE[id]);
+    const training = doneCount(w) > 0 && Date.now() - at < 12 * 36e5;
+    if (old && !training) { try { localStorage.removeItem(workoutKey(id)); } catch { /* ignore */ } }
+  }
+  store.set('gym.daysTidied', true);
 }
 
 /** Saved workouts can reference exercises that no longer exist after an
     update; silently drop those instead of crashing on them. */
 function loadWorkout(gid, byId = null) {
   const w = store.get(workoutKey(gid), null);
-  if (!w || isLeftover(gid, w)) return null;
+  if (!w) return null;
   if (byId) {
     w.items = w.items.filter((it) => byId[it.id]);
     if (!w.items.length) return null;
@@ -578,7 +585,7 @@ function askFirst({ title, text, yes }) {
 
 const stayHere = () => { clearTimeout(moveOn); moveOn = 0; };
 
-const doneCount = (w) => w?.items.filter((i) => i.done).length ?? 0;
+function doneCount(w) { return w?.items.filter((i) => i.done).length ?? 0; }
 
 /* ============================================================
    Global event wiring
@@ -676,13 +683,14 @@ document.addEventListener('click', async (ev) => {
       const i = +pick.dataset.at;
       // Tapping the same clip again does not restart the wait.
       if (moveOn && !w.items[i].open && w.items[i].id === pick.dataset.pick) return;
+      const filled = !!w.items[i].open;
       w.items = pickFor(mod, w.items, i, pick.dataset.pick, w.filter);
       w.picked = true; // a day the user shaped is asked about before it goes
       saveWorkout(gid, w);
       showPick(root, mod, w, i, gid, svgIcon);
       // The mark is seen first, then the next position comes in.
       clearTimeout(moveOn);
-      const next = history.state?.one ? firstOpen(w.items) : nextStop(w.items, i);
+      const next = history.state?.one ? firstOpen(w.items) : nextStop(w.items, i, filled);
       moveOn = setTimeout(() => goStop(gid, next), 450);
     } else {
       const i = +tick.dataset.tick;
@@ -703,7 +711,7 @@ document.addEventListener('click', async (ev) => {
     const gid = regen.dataset.regen;
     const mod = await loadGroup(gid);
     const cur = loadWorkout(gid, mod.byId);
-    const filter = cur?.filter ?? 'All';
+    const filter = store.get(`gym.filter.${gid}`, 'All');
     // A finished day has nothing left to lose.
     const ticked = doneCount(cur);
     if (cur && ticked < cur.items.length && !await askFirst({
