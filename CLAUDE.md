@@ -358,8 +358,14 @@ the bottom with the clips running, or a better way.
 - First comes the closest match for every other kind of equipment (a Smith
   machine counts as its own), then the rest. More than eight open as six plus
   "Show all"; that limit is Claude's decision.
-- 38 exercises have no true replacement in the app, so they show no section.
-  Never fill one with something merely similar.
+- 44 exercises have no true replacement in the app, so they show no section.
+  Never fill one with something merely similar: a strict review took out leg
+  press for squats, rack pull for deadlifts and face pull for the rear delt row.
+- Known mistakes in the older data, not yet fixed because `target` steers the day
+  builder: upright rows are split between side delts and traps, walking lunges
+  between quads and glutes, pullovers between lats and chest; "Seated Cable
+  Lateral Raise" is a bent-over rear delt fly in its photos; the cues of Leg
+  Pull-In describe a seated tuck, its photos a lying one.
 - A new exercise belongs in a line there if it has a true equal.
 - No weight or reps logging, streaks or goals: turned down December 28, 2026.
 

@@ -107,7 +107,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 
 /* What can stand in for it: the clips of a day, dark in both themes. */
 .swaps { width: 100%; max-width: var(--maxw); margin: 32px auto 0; } .swaps h3 { font-size: 21px; font-weight: var(--strong); letter-spacing: -.01em; } .swaps p { color: var(--text-2); margin-bottom: 14px; }
-.swaps .wall { grid-auto-rows: 248px; } .swaps .clip { --bg: #0b1612; } .swaps .btn { margin-top: 20px; }
+.swaps .wall { grid-auto-rows: 248px; } .swaps .clip { --bg: #0b1612; --mark: #dcc48c; } .swaps .btn { margin-top: 20px; }
 
 /* ---------- a day: one screen at a time, four clips per position ----------
    Dark in both themes, like the stage on the home screen. */
