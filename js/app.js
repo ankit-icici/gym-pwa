@@ -3,6 +3,7 @@ import { buildWorkout, planLength, withAbs, openDay, pickFor, dateKey } from './
 import { searchExercises } from './search.js';
 import { swapsHtml, dayHtml, showPick, showStop, firstOpen, nextStop, kitOf } from './board.js';
 import { focusOn } from './focus.js';
+import { variantOf } from './variants.js';
 import { mountHome } from './home.js';
 
 /* ============================================================
@@ -163,6 +164,45 @@ if (store.get('gym.daysTidied', 0) !== 28) {
     if (old && !training) { try { localStorage.removeItem(workoutKey(id)); } catch { /* ignore */ } }
   }
   store.set('gym.daysTidied', 28);
+}
+
+/* Once more, for v30, which moved a few exercises to another muscle. A position
+   still to be picked takes its muscle from its stand-in, so it gets one of the
+   muscle it was for. The barbell pullover left Back for Chest: where it was
+   picked and is still to do, that position is picked again. */
+if (store.get('gym.musclesMoved', 0) !== 30) {
+  const LATS = ['straight-arm-pulldown', 'wide-grip-lat-pulldown', 'pull-up', 'machine-high-row'];
+  const QUADS = ['leg-extension', 'bulgarian-split-squat', 'barbell-squat', 'leg-press'];
+  const TRAPS = ['dumbbell-shrug', 'sumo-high-pull', 'scapular-pull-up'];
+  const WAS = {
+    back: {
+      'barbell-pullover': LATS,
+      'iso-lateral-machine-row': LATS,
+      'machine-high-row': ['chest-supported-t-bar-row', 'seated-cable-row', 'bent-over-barbell-row', 'inverted-row'],
+    },
+    legs: { 'bodyweight-walking-lunge': QUADS, 'barbell-step-up': QUADS },
+    shoulders: {
+      'upright-cable-row': TRAPS,
+      'dumbbell-upright-row': TRAPS,
+      'seated-cable-lateral-raise': ['dumbbell-lateral-raise', 'upright-barbell-row', 'lateral-to-front-raise', 'dumbbell-scaption'],
+    },
+  };
+  for (const gid of Object.keys(WAS)) {
+    const w = store.get(workoutKey(gid), null);
+    if (!Array.isArray(w?.items)) continue;
+    const size = w.items.length;
+    if (gid === 'back') w.items = w.items.filter((it) => it.id !== 'barbell-pullover' || !it.done);
+    let moved = w.items.length !== size;
+    w.items.forEach((it, i) => {
+      const others = WAS[gid][it.id];
+      if (!others || it.finisher || it.done || !(it.open || it.id === 'barbell-pullover')) return;
+      const has = new Set(w.items.filter((_, k) => k !== i).map((x) => variantOf(x.id)));
+      w.items[i] = { id: others.find((id) => !has.has(variantOf(id))) ?? others[0], done: false, open: true };
+      moved = true;
+    });
+    if (moved) store.set(workoutKey(gid), w);
+  }
+  store.set('gym.musclesMoved', 30);
 }
 
 /** Saved workouts can reference exercises that no longer exist after an

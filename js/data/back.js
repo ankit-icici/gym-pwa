@@ -35,11 +35,11 @@ export const group = {
   best: {
     lats: {
       first: [
-        "wide-grip-lat-pulldown", "pull-up", "iso-lateral-machine-row", "v-bar-pulldown",
+        "wide-grip-lat-pulldown", "pull-up", "machine-high-row", "v-bar-pulldown",
         "weighted-pull-up", "chin-up", "one-arm-pulldown",
       ],
       next: [
-        "straight-arm-pulldown", "one-arm-pulldown", "iso-lateral-machine-row", "v-bar-pulldown",
+        "straight-arm-pulldown", "one-arm-pulldown", "machine-high-row", "v-bar-pulldown",
         "wide-grip-lat-pulldown", "chin-up", "close-grip-pulldown",
       ],
     },
@@ -49,7 +49,7 @@ export const group = {
         "one-arm-dumbbell-row", "t-bar-row", "chest-supported-dumbbell-row", "smith-machine-row",
       ],
       next: [
-        "chest-supported-t-bar-row", "seated-cable-row", "machine-high-row",
+        "chest-supported-t-bar-row", "seated-cable-row", "iso-lateral-machine-row",
         "chest-supported-dumbbell-row", "one-arm-dumbbell-row", "one-arm-cable-row",
         "inverted-row",
       ],
@@ -87,7 +87,7 @@ export const group = {
 };
 
 export const exercises = [
-  /* ─────  LATS  (12)  ───── */
+  /* ─────  LATS  (11)  ───── */
   {
     id: "wide-grip-lat-pulldown", name: "Wide-Grip Lat Pulldown",
     equipment: "Cable", target: "lats", pattern: "compound",
@@ -159,18 +159,11 @@ export const exercises = [
     cues: ["Earn it: 10 clean bodyweight reps first", "Small plates, perfect form", "Full range or drop the weight"],
   },
   {
-    id: "barbell-pullover", name: "Barbell Pullover",
-    equipment: "Barbell", target: "lats", pattern: "isolation",
-    secondary: ["chest", "rear_delts", "triceps"],
-    level: "Intermediate", setsReps: "3 × 10–12",
-    cues: ["Bent arms, bar from chest to behind the head", "Ribs down, lower back on the bench", "Big stretch, controlled return"],
-  },
-  {
-    id: "iso-lateral-machine-row", name: "Iso-Lateral Machine Row",
+    id: "machine-high-row", name: "Machine High Row",
     equipment: "Machine", target: "lats", pattern: "compound",
-    secondary: ["biceps", "rhomboids"],
-    level: "Beginner", setsReps: "3–4 × 10–12",
-    cues: ["Chest on the pad the whole set", "Drive the elbows down and back", "Slow on the way out"],
+    secondary: ["biceps", "rhomboids", "rear_delts"],
+    level: "Beginner", setsReps: "3 × 10–12",
+    cues: ["Chest on the pad, reach up long", "Pull down and back to the armpits", "Elbows to the back pockets"],
   },
 
   /* ─────  UPPER BACK  (14)  ───── */
@@ -198,7 +191,7 @@ export const exercises = [
   {
     id: "chest-supported-barbell-row", name: "Chest-Supported Barbell Row",
     equipment: "Barbell", target: "rhomboids", pattern: "compound",
-    secondary: ["lats", "rear_delts"],
+    secondary: ["biceps", "lats", "rear_delts"],
     level: "Beginner", setsReps: "3 × 10–12",
     cues: ["Chest glued to the bench", "Zero body English — all back", "Squeeze the blades for a second"],
   },
@@ -224,6 +217,13 @@ export const exercises = [
     cues: ["Pull to the side of the waist", "No torso rotation", "Slow return, full reach"],
   },
   {
+    id: "iso-lateral-machine-row", name: "Iso-Lateral Machine Row",
+    equipment: "Machine", target: "rhomboids", pattern: "compound",
+    secondary: ["biceps", "lats", "rear_delts"],
+    level: "Beginner", setsReps: "3–4 × 10–12",
+    cues: ["Chest on the pad the whole set", "Drive the elbows straight back", "Slow on the way out"],
+  },
+  {
     id: "one-arm-dumbbell-row", name: "One-Arm Dumbbell Row",
     equipment: "Dumbbell", target: "rhomboids", pattern: "compound",
     secondary: ["biceps", "lats", "rear_delts"],
@@ -245,13 +245,6 @@ export const exercises = [
     cues: ["Chest on the incline bench", "Row without lifting the chest", "Dead stop at the bottom kills momentum"],
   },
   {
-    id: "machine-high-row", name: "Machine High Row",
-    equipment: "Machine", target: "rhomboids", pattern: "compound",
-    secondary: ["lats"],
-    level: "Beginner", setsReps: "3 × 10–12",
-    cues: ["Chest on the pad", "Pull down and back to the armpits", "Elbows to the back pockets"],
-  },
-  {
     id: "smith-machine-row", name: "Smith Machine Row",
     equipment: "Machine", target: "rhomboids", pattern: "compound",
     secondary: ["biceps", "lats", "rear_delts"],
@@ -261,7 +254,7 @@ export const exercises = [
   {
     id: "inverted-row", name: "Inverted Row",
     equipment: "Bodyweight", target: "rhomboids", pattern: "compound",
-    secondary: ["lats"],
+    secondary: ["biceps", "lats"],
     level: "Beginner", setsReps: "3 × as many as you can",
     cues: ["Body straight as a plank", "Pull the chest to the bar", "Walk the feet forward to make it harder"],
   },
@@ -298,7 +291,7 @@ export const exercises = [
   {
     id: "good-morning", name: "Good Morning",
     equipment: "Barbell", target: "erectors", pattern: "compound",
-    secondary: ["abs", "glutes"],
+    secondary: ["hamstrings", "glutes"],
     level: "Intermediate", setsReps: "3 × 8–10",
     cues: ["Start much lighter than you expect", "Hips back, not down", "The moment the back rounds, the set is over"],
   },
@@ -317,11 +310,11 @@ export const exercises = [
     cues: ["Stop at a straight line — never beyond", "Squeeze the glutes to finish", "Hug a plate when it gets easy"],
   },
   {
-    id: "floor-back-extension", name: "Floor Back Extension",
+    id: "floor-back-extension", name: "Bench Back Extension",
     equipment: "Bodyweight", target: "erectors", pattern: "isolation",
     secondary: ["glutes", "hamstrings"],
     level: "Intermediate", setsReps: "3 × 12–15",
-    cues: ["Partner or couch holds the ankles", "Slow and controlled, no jerking", "Squeeze at the top for two seconds"],
+    cues: ["Hips on the end of the bench, partner holds the ankles", "Rise only until the body is straight", "Squeeze at the top for two seconds"],
   },
   {
     id: "ball-back-extension", name: "Ball Back Extension",
@@ -346,7 +339,7 @@ export const exercises = [
     cues: ["Knees straight but never locked", "Fold at the hips only", "Deeper stretch than the bent-knee version — go light"],
   },
 
-  /* ─────  REAR DELTS  (10)  ───── */
+  /* ─────  REAR DELTS  (11)  ───── */
   {
     id: "cable-face-pull", name: "Cable Face Pull",
     equipment: "Cable", target: "rear_delts", pattern: "compound",
@@ -360,6 +353,13 @@ export const exercises = [
     secondary: [],
     level: "Beginner", setsReps: "3 × 12–15",
     cues: ["Cross the cables, opposite hand to pulley", "Arms stay long through the arc", "Constant tension — no resting"],
+  },
+  {
+    id: "seated-cable-lateral-raise", name: "Seated Cable Rear Delt Fly",
+    equipment: "Cable", target: "rear_delts", pattern: "isolation",
+    secondary: ["rhomboids", "traps"],
+    level: "Beginner", setsReps: "3 × 12–15",
+    cues: ["Sit on the bench end, chest over the thighs", "Cross the cables, left hand to right pulley", "Arms open wide to shoulder height"],
   },
   {
     id: "reverse-machine-fly", name: "Reverse Machine Fly",
@@ -376,11 +376,11 @@ export const exercises = [
     cues: ["Wide grip, elbows flared high", "Pull to the lower chest", "A rear-delt move — stay strict"],
   },
   {
-    id: "bent-over-reverse-fly", name: "Bent-Over Reverse Fly",
+    id: "bent-over-reverse-fly", name: "Incline Bench Reverse Fly",
     equipment: "Dumbbell", target: "rear_delts", pattern: "isolation",
     secondary: [],
     level: "Beginner", setsReps: "3 × 12–15",
-    cues: ["Hinge flat, let the arms hang", "Lead with the pinkies", "No swinging"],
+    cues: ["Chest on the incline bench, arms hang", "Lead with the pinkies", "Stop at shoulder height"],
   },
   {
     id: "seated-rear-delt-raise", name: "Seated Rear Delt Raise",

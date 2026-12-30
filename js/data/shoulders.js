@@ -44,13 +44,13 @@ export const group = {
     side_delts: {
       first: [
         "dumbbell-lateral-raise", "cable-lateral-raise", "seated-lateral-raise",
-        "incline-lateral-raise", "one-arm-lateral-raise", "seated-cable-lateral-raise",
-        "upright-barbell-row", "lateral-to-front-raise", "dumbbell-scaption",
+        "incline-lateral-raise", "one-arm-lateral-raise", "upright-barbell-row",
+        "lateral-to-front-raise", "dumbbell-scaption",
       ],
       next: [
         "cable-lateral-raise", "dumbbell-lateral-raise", "incline-lateral-raise", "seated-lateral-raise",
-        "seated-cable-lateral-raise", "one-arm-lateral-raise", "upright-barbell-row",
-        "lying-lateral-raise", "partial-lateral-raise", "lateral-to-front-raise", "dumbbell-scaption",
+        "one-arm-lateral-raise", "upright-barbell-row", "lying-lateral-raise", "partial-lateral-raise",
+        "lateral-to-front-raise", "dumbbell-scaption",
       ],
     },
     rear_delts: back.best.rear_delts,
@@ -60,8 +60,8 @@ export const group = {
         "cable-shrug", "smith-behind-back-shrug",
       ],
       next: [
-        "upright-cable-row", "cable-shrug", "behind-the-back-shrug", "dumbbell-shrug",
-        "dumbbell-upright-row", "machine-shrug", "sumo-high-pull",
+        "cable-shrug", "behind-the-back-shrug", "dumbbell-shrug", "machine-shrug",
+        "sumo-high-pull", "scapular-pull-up",
       ],
     },
     finisher: [
@@ -71,7 +71,7 @@ export const group = {
 };
 
 export const exercises = [
-  /* ─────  FRONT DELTS  (12)  ───── */
+  /* ─────  FRONT DELTS  (13)  ───── */
   {
     id: "overhead-barbell-press", name: "Overhead Barbell Press",
     equipment: "Barbell", target: "front_delts", pattern: "compound",
@@ -84,7 +84,7 @@ export const exercises = [
     equipment: "Barbell", target: "front_delts", pattern: "compound",
     secondary: ["triceps"],
     level: "Intermediate", setsReps: "3–4 × 6–10",
-    cues: ["Back against the pad, feet planted", "Lower to the chin, no lower", "No bouncing out of the bottom"],
+    cues: ["Sit tall, feet planted, ribs down", "Lower to the chin, no lower", "No bouncing out of the bottom"],
   },
   {
     id: "push-press", name: "Push Press",
@@ -157,7 +157,7 @@ export const exercises = [
     cues: ["Kick up against a wall", "Head to the floor, press to lockout", "Advanced — earn it with pike push-ups first"],
   },
 
-  /* ─────  SIDE DELTS  (10)  ───── */
+  /* ─────  SIDE DELTS  (13)  ───── */
   {
     id: "dumbbell-lateral-raise", name: "Dumbbell Lateral Raise",
     equipment: "Dumbbell", target: "side_delts", pattern: "isolation",
@@ -180,18 +180,11 @@ export const exercises = [
     cues: ["Hold something solid with the free hand", "Strict — no body English", "Slow on the way down"],
   },
   {
-    id: "seated-cable-lateral-raise", name: "Seated Cable Lateral Raise",
-    equipment: "Cable", target: "side_delts", pattern: "isolation",
-    secondary: ["rhomboids", "traps"],
-    level: "Beginner", setsReps: "3 × 12–15",
-    cues: ["Cable keeps tension at the bottom", "Raise out, not forward", "Light weight, perfect reps"],
-  },
-  {
     id: "cable-lateral-raise", name: "Cable Lateral Raise",
     equipment: "Cable", target: "side_delts", pattern: "isolation",
     secondary: ["forearms"],
     level: "Beginner", setsReps: "3 × 12–15",
-    cues: ["Cable runs behind the body", "Arm long, arc to shoulder height", "No shrugging — traps stay quiet"],
+    cues: ["Cable runs across the front of the body", "Arm long, arc to shoulder height", "No shrugging — traps stay quiet"],
   },
   {
     id: "incline-lateral-raise", name: "Incline Lateral Raise",
@@ -208,11 +201,11 @@ export const exercises = [
     cues: ["Side-lying, raise to vertical", "Strictest lateral there is", "Tiny dumbbell, big burn"],
   },
   {
-    id: "partial-lateral-raise", name: "Partial Lateral Raise",
+    id: "partial-lateral-raise", name: "Heavy Lateral Raise",
     equipment: "Dumbbell", target: "side_delts", pattern: "isolation",
     secondary: [],
-    level: "Beginner", setsReps: "3 × 15–20",
-    cues: ["Heavy bells, bottom half only", "Burn out after full-range sets", "Elbows stay soft"],
+    level: "Beginner", setsReps: "3 × 8–10",
+    cues: ["Heavier bells than a strict raise", "Elbows soft, stop at shoulder height", "Lower slowly, never drop"],
   },
   {
     id: "upright-barbell-row", name: "Upright Barbell Row",
@@ -222,6 +215,20 @@ export const exercises = [
     cues: ["Grip at shoulder width — not narrow", "Elbows lead, stop at shoulder height", "Wrists stay below the elbows"],
   },
   {
+    id: "upright-cable-row", name: "Upright Cable Row",
+    equipment: "Cable", target: "side_delts", pattern: "compound",
+    secondary: ["traps"],
+    level: "Intermediate", setsReps: "3 × 10–12",
+    cues: ["Elbows lead and stay above the wrists", "Stop at shoulder height", "Shoulder-width grip protects the shoulders"],
+  },
+  {
+    id: "dumbbell-upright-row", name: "Dumbbell Upright Row",
+    equipment: "Dumbbell", target: "side_delts", pattern: "compound",
+    secondary: ["traps", "biceps"],
+    level: "Beginner", setsReps: "3 × 10–12",
+    cues: ["Bells travel close to the body", "Elbows high, stop at shoulders", "No swinging"],
+  },
+  {
     id: "smith-one-arm-upright-row", name: "Smith One-Arm Upright Row",
     equipment: "Machine", target: "side_delts", pattern: "compound",
     secondary: ["biceps", "traps"],
@@ -229,7 +236,7 @@ export const exercises = [
     cues: ["Fixed path, one arm at a time", "Elbow high, to shoulder height", "Do not twist toward the bar"],
   },
 
-  /* ─────  TRAPS  (11)  ───── */
+  /* ─────  TRAPS  (10)  ───── */
   {
     id: "barbell-shrug", name: "Barbell Shrug",
     equipment: "Barbell", target: "traps", pattern: "isolation",
@@ -278,20 +285,6 @@ export const exercises = [
     secondary: [],
     level: "Beginner", setsReps: "3 × 12–15",
     cues: ["Shoulders under the calf pads", "Frees the grip completely", "Pure trap range"],
-  },
-  {
-    id: "upright-cable-row", name: "Upright Cable Row",
-    equipment: "Cable", target: "traps", pattern: "compound",
-    secondary: ["shoulders"],
-    level: "Intermediate", setsReps: "3 × 10–12",
-    cues: ["Elbows lead and stay above the wrists", "Stop at shoulder height", "Shoulder-width grip protects the shoulders"],
-  },
-  {
-    id: "dumbbell-upright-row", name: "Dumbbell Upright Row",
-    equipment: "Dumbbell", target: "traps", pattern: "compound",
-    secondary: ["biceps", "shoulders"],
-    level: "Beginner", setsReps: "3 × 10–12",
-    cues: ["Bells travel close to the body", "Elbows high, stop at shoulders", "No swinging"],
   },
   {
     id: "clean-shrug", name: "Clean Shrug",

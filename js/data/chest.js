@@ -62,7 +62,7 @@ export const group = {
 };
 
 export const exercises = [
-  /* ─────  MID CHEST  (11)  ───── */
+  /* ─────  MID CHEST  (12)  ───── */
   {
     id: "barbell-bench-press", name: "Barbell Bench Press",
     equipment: "Barbell", target: "mid_chest", pattern: "compound",
@@ -139,6 +139,13 @@ export const exercises = [
     secondary: ["lats", "triceps"],
     level: "Intermediate", setsReps: "3 × 10–12",
     cues: ["Shoulders on the bench, hips low", "Soft bend in the elbows, kept fixed", "Lower behind the head until the chest stretches"],
+  },
+  {
+    id: "barbell-pullover", name: "Barbell Pullover",
+    equipment: "Barbell", target: "mid_chest", pattern: "isolation",
+    secondary: ["lats", "triceps"],
+    level: "Intermediate", setsReps: "3 × 10–12",
+    cues: ["Bent arms, bar from chest to behind the head", "Ribs down, lower back on the bench", "Go down until the chest stretches, then pull back slowly"],
   },
 
   /* ─────  UPPER CHEST  (10)  ───── */

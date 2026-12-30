@@ -100,7 +100,7 @@ export const exercises = [
     equipment: "Bodyweight", target: "lower_abs", pattern: "isolation",
     secondary: [],
     level: "Beginner", setsReps: "3 × 15–20",
-    cues: ["Seated on the floor, lean back slightly", "Knees to chest, legs out long", "Feet never touch down"],
+    cues: ["Lie flat, hands by the hips", "Pull the knees in to the chest", "Lower slowly, heels never touch the floor"],
   },
   {
     id: "hip-raise", name: "Hip Raise",
@@ -153,7 +153,7 @@ export const exercises = [
     cues: ["Back flat against the pad", "Curl the hips, do not just lift the knees", "No swinging from the shoulders"],
   },
 
-  /* ─────  UPPER ABS  (11)  ───── */
+  /* ─────  UPPER ABS  (12)  ───── */
   {
     id: "crunch", name: "Crunch",
     equipment: "Bodyweight", target: "upper_abs", pattern: "isolation",
@@ -301,7 +301,7 @@ export const exercises = [
     equipment: "Cable", target: "obliques", pattern: "isolation",
     secondary: [],
     level: "Beginner", setsReps: "3 × 12–15 each side",
-    cues: ["Cable at chest height, arms long", "Rotate against the stack", "Constant tension both ways"],
+    cues: ["Lie back on the ball, cable at your side", "Arms long, rotate against the stack", "Constant tension both ways"],
   },
   {
     id: "pallof-press", name: "Pallof Press",

@@ -104,7 +104,7 @@ export const exercises = [
     equipment: "Barbell", target: "biceps", pattern: "isolation",
     secondary: [],
     level: "Beginner", setsReps: "3 × 10–12",
-    cues: ["Chest down on the incline bench", "Arms hang straight — pure curl", "Nowhere to cheat from here"],
+    cues: ["Lean the chest on the pad, arms over the far side", "Start from straight arms — pure curl", "Nowhere to cheat from here"],
   },
   {
     id: "dumbbell-curl", name: "Dumbbell Curl",
@@ -116,7 +116,7 @@ export const exercises = [
   {
     id: "hammer-curl", name: "Hammer Curl",
     equipment: "Dumbbell", target: "biceps", pattern: "isolation",
-    secondary: [],
+    secondary: ["forearms"],
     level: "Beginner", setsReps: "3 × 10–12",
     cues: ["Palms face each other throughout", "Builds the arm’s thickness", "No swinging from the shoulders"],
   },
@@ -144,7 +144,7 @@ export const exercises = [
   {
     id: "rope-hammer-curl", name: "Rope Hammer Curl",
     equipment: "Cable", target: "biceps", pattern: "isolation",
-    secondary: [],
+    secondary: ["forearms"],
     level: "Beginner", setsReps: "3 × 12–15",
     cues: ["Neutral grip on the rope", "Drive the thumbs to the shoulders", "Slow negative"],
   },
@@ -303,15 +303,15 @@ export const exercises = [
     id: "dumbbell-wrist-curl", name: "Dumbbell Wrist Curl",
     equipment: "Dumbbell", target: "forearms", pattern: "isolation",
     secondary: [],
-    level: "Beginner", setsReps: "3 × 15–20 each side",
-    cues: ["One arm at a time on the thigh", "Full roll to the fingertips", "Slow both directions"],
+    level: "Beginner", setsReps: "3 × 15–20",
+    cues: ["Forearms on the thighs, palms up", "Full roll to the fingertips", "Slow both directions"],
   },
   {
     id: "dumbbell-reverse-wrist-curl", name: "Dumbbell Reverse Wrist Curl",
     equipment: "Dumbbell", target: "forearms", pattern: "isolation",
     secondary: [],
-    level: "Beginner", setsReps: "3 × 15–20 each side",
-    cues: ["Palm down on the thigh", "Small strict range", "The forgotten half of forearm work"],
+    level: "Beginner", setsReps: "3 × 15–20",
+    cues: ["Forearms on the thighs, palms down", "Small strict range", "The forgotten half of forearm work"],
   },
   {
     id: "cable-wrist-curl", name: "Cable Wrist Curl",

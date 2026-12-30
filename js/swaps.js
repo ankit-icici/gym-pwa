@@ -15,15 +15,15 @@
 const SWAPS = [
   // back
   'wide-grip-lat-pulldown pull-up weighted-pull-up / underhand-pulldown chin-up / close-grip-pulldown v-bar-pulldown v-bar-pull-up / one-arm-pulldown',
-  'straight-arm-pulldown barbell-pullover',
-  'bent-over-barbell-row bent-over-dumbbell-row smith-machine-row t-bar-row reverse-grip-barbell-row / seated-cable-row one-arm-cable-row / chest-supported-t-bar-row chest-supported-dumbbell-row chest-supported-barbell-row / one-arm-dumbbell-row one-arm-landmine-row / inverted-row',
+  'bent-over-barbell-row bent-over-dumbbell-row smith-machine-row t-bar-row reverse-grip-barbell-row / seated-cable-row iso-lateral-machine-row one-arm-cable-row / chest-supported-t-bar-row chest-supported-dumbbell-row chest-supported-barbell-row / one-arm-dumbbell-row one-arm-landmine-row / inverted-row',
   'deadlift deficit-deadlift',
   'good-morning stiff-leg-good-morning seated-good-morning',
   'back-extension ball-back-extension floor-back-extension superman',
-  'reverse-machine-fly cable-rear-delt-fly bent-over-reverse-fly seated-rear-delt-raise head-supported-rear-delt-raise lying-rear-delt-raise reverse-fly-with-rotation cable-rear-lateral',
+  'reverse-machine-fly cable-rear-delt-fly seated-cable-lateral-raise bent-over-reverse-fly seated-rear-delt-raise head-supported-rear-delt-raise lying-rear-delt-raise reverse-fly-with-rotation cable-rear-lateral',
   // chest
   'barbell-bench-press dumbbell-bench-press smith-machine-bench-press machine-chest-press / push-up wide-push-up',
   'pec-deck-fly flat-cable-fly dumbbell-fly cable-crossover',
+  'dumbbell-pullover barbell-pullover',
   'incline-barbell-press incline-dumbbell-press smith-incline-press incline-machine-press incline-cable-press neutral-grip-incline-press / feet-elevated-push-up',
   'incline-dumbbell-fly incline-cable-fly low-to-high-cable-fly',
   'decline-barbell-press decline-dumbbell-press smith-decline-press decline-machine-press wide-grip-decline-press / incline-push-up',
@@ -31,9 +31,8 @@ const SWAPS = [
   // shoulders
   'seated-dumbbell-press seated-barbell-press machine-shoulder-press smith-shoulder-press cable-shoulder-press arnold-press / overhead-barbell-press standing-dumbbell-press / handstand-push-up',
   'front-raise cable-front-raise',
-  'dumbbell-lateral-raise cable-lateral-raise seated-lateral-raise one-arm-lateral-raise incline-lateral-raise lying-lateral-raise',
-  'upright-barbell-row smith-one-arm-upright-row',
-  'upright-cable-row dumbbell-upright-row',
+  'dumbbell-lateral-raise cable-lateral-raise seated-lateral-raise one-arm-lateral-raise incline-lateral-raise lying-lateral-raise partial-lateral-raise',
+  'upright-barbell-row upright-cable-row dumbbell-upright-row smith-one-arm-upright-row',
   'barbell-shrug dumbbell-shrug machine-shrug cable-shrug calf-machine-shrug / behind-the-back-shrug smith-behind-back-shrug',
   // arms
   'barbell-curl ez-bar-curl dumbbell-curl cable-curl',
@@ -49,8 +48,9 @@ const SWAPS = [
   'reverse-wrist-curl dumbbell-reverse-wrist-curl',
   // legs
   'barbell-squat smith-machine-squat front-squat goblet-squat bodyweight-squat / hack-squat-machine',
-  'barbell-lunge dumbbell-lunge bodyweight-walking-lunge / bulgarian-split-squat dumbbell-split-squat',
-  'barbell-walking-lunge dumbbell-reverse-lunge',
+  'barbell-lunge dumbbell-lunge / bulgarian-split-squat dumbbell-split-squat',
+  'barbell-walking-lunge bodyweight-walking-lunge / dumbbell-reverse-lunge',
+  'barbell-step-up step-up-with-knee-raise',
   'romanian-deadlift dumbbell-stiff-leg-deadlift smith-stiff-leg-deadlift stiff-leg-deadlift',
   'lying-leg-curl seated-leg-curl standing-leg-curl ball-leg-curl',
   'glute-ham-raise nordic-curl',

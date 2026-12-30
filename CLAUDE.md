@@ -135,13 +135,13 @@ demonstrations. (The removed 2D/3D rigs are in git history before commit
 - **Primary muscle only, no duplicates.** An exercise lives under the muscle it
   primarily trains, and appears exactly once in the whole app (rear delts are
   the exception, shown in both Back and Shoulders since December 28, 2026). Shrugs and
-  upright rows were explicitly evicted from Back and now live under Traps in
-  Shoulders; Farmer's Carry went to Forearms in Arms, since grip is what it
+  upright rows were explicitly evicted from Back and live in Shoulders, under
+  Traps and (since v30) Side Delts; Farmer's Carry went to Forearms in Arms, since grip is what it
   actually trains. Do not re-add any of them to Back.
 - **At least 10 exercises per region**, drawing on machine, cable, barbell,
   dumbbell and bodyweight. The enforced minimum is three distinct equipment
   types per region; some regions honestly cannot offer all five (lower abs is
-  mostly bodyweight, calves have no bodyweight loading worth listing).
+  mostly bodyweight, calves have only the donkey calf raise).
 - **No "How to do it" steps section.** Form cues only (3 short lines each).
 - **Gym-floor muscle names, never anatomical Latin.** "Lats", "Upper Back",
   "Lower Back", "Rear Delts" — see `MUSCLES` in `js/anatomy.js`. Applies to all
@@ -358,14 +358,26 @@ the bottom with the clips running, or a better way.
 - First comes the closest match for every other kind of equipment (a Smith
   machine counts as its own), then the rest. More than eight open as six plus
   "Show all"; that limit is Claude's decision.
-- 44 exercises have no true replacement in the app, so they show no section.
+- 39 exercises have no true replacement in the app, so they show no section.
   Never fill one with something merely similar: a strict review took out leg
   press for squats, rack pull for deadlifts and face pull for the rear delt row.
-- Known mistakes in the older data, not yet fixed because `target` steers the day
-  builder: upright rows are split between side delts and traps, walking lunges
-  between quads and glutes, pullovers between lats and chest; "Seated Cable
-  Lateral Raise" is a bent-over rear delt fly in its photos; the cues of Leg
-  Pull-In describe a seated tuck, its photos a lying one.
+- One movement has one `target`, whatever the equipment. "Fix them" (the owner,
+  December 30, 2026): all 239 were checked, photos against name, equipment, cues
+  and main muscle (v30). Ids were kept, so `seated-cable-lateral-raise` is named
+  Seated Cable Rear Delt Fly, `partial-lateral-raise` Heavy Lateral Raise,
+  `floor-back-extension` Bench Back Extension, `bent-over-reverse-fly` Incline
+  Bench Reverse Fly and `dumbbell-split-squat` Dumbbell Bulgarian Split Squat:
+  what their photos show.
+  - Upright rows: side delts, traps second. Walking and reverse lunges and
+    step-ups: glutes; lunges in place: quads. Both pullovers: chest.
+  - The seated machine row goes with the seated cable row: upper back. The high
+    row pulls from overhead, so it is lat work. Sources disagree on both:
+    judgement, not proof.
+  - Traps, and the second position for lats and upper back, now show three
+    clips: that is all the different exercises there are.
+  - Days saved before v30 are carried over once (`gym.musclesMoved` in
+    `js/app.js`): a position still to be picked keeps its muscle, and a barbell
+    pullover still to do in a Back day is picked again. One already ticked goes.
 - A new exercise belongs in a line there if it has a true equal.
 - No weight or reps logging, streaks or goals: turned down December 28, 2026.
 
@@ -411,6 +423,9 @@ as press write-ups of single sessions.
 | Compounds first | Strength and practicality only: order does not change growth, https://europepmc.org/article/MED/32077380 |
 | Lats, upper back | Muscle activity, https://www.acefitness.org/continuing-education/certified/april-2018/6959/ace-sponsored-research-what-is-the-best-back-exercise/ and champions' practice |
 | Rear delts | Muscle activity, https://europepmc.org/article/MED/24947920 |
+| Pullovers train the chest more than the lats | Muscle activity, https://mdpi.com/2076-3417/12/21/11138 |
+| Step-ups and lunges for glutes | Muscle activity, review, https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033 ; walking over static lunges, one small study |
+| Upright rows for side delts | Muscle activity rises with a wider grip, in the traps too, https://pubmed.ncbi.nlm.nih.gov/22362088/ |
 | Back extension late in the day | Muscle activity, https://europepmc.org/article/MED/33948095 |
 | Abs | "Lower" and "upper" moves grew the abs alike, https://repositorio.ufmg.br/handle/1843/80572 |
 | Side abs, traps, forearms, front delts, lower chest | No growth study found: practice, coaches, judgement |
@@ -492,8 +507,8 @@ js/search.js          cross-group exercise search (its own screen) — pure, no 
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry
 js/data/<group>.js    six groups, 239 exercises, 10+ per region:
                         back 46 (lats, upper back, lower back, rear delts)
-                        chest 31 (mid, upper, lower)
-                        shoulders 37 (front delts, side delts, traps; rear delts come from back)
+                        chest 32 (mid, upper, lower)
+                        shoulders 36 (front delts, side delts, traps; rear delts come from back)
                         arms 40 (biceps, triceps, forearms)
                         legs 49 (quads, hamstrings, glutes, calves)
                         core 36 (lower abs, upper abs, obliques)
@@ -558,7 +573,7 @@ closed without a second source. Recorded so nobody audits this again:
   bodyweight movements. The finisher leads with the scapular pull-up, then ab
   work; the handstand push-up is too advanced for the end of a day.
 - **No cable work for quads, hamstrings or calves**, no machine forearm work,
-  no bodyweight calf raise.
+  and only the donkey calf raise as bodyweight calf work.
 - **No machine lateral raise**, though several champions open shoulders with one.
 - **No Pendlay row, seal row or Meadows row.**
 - **An adductors region is not viable** — two usable entries against a floor of

@@ -17,8 +17,8 @@ muscle it primarily trains:
 | Group | Areas | Exercises |
 | --- | --- | --- |
 | Back | Lats · Upper Back · Lower Back · Rear Delts | 46 |
-| Chest | Mid · Upper · Lower | 31 |
-| Shoulders | Front Delts · Side Delts · Rear Delts (shared with Back) · Traps | 37 |
+| Chest | Mid · Upper · Lower | 32 |
+| Shoulders | Front Delts · Side Delts · Rear Delts (shared with Back) · Traps | 36 |
 | Arms | Biceps · Triceps · Forearms | 40 |
 | Legs | Quads · Hamstrings · Glutes · Calves | 49 |
 | Core | Lower Abs · Upper Abs · Obliques | 36 |
@@ -104,7 +104,7 @@ js/figure.js          muscle outlines for the home icons, from
 js/anatomy.js         front + back body maps, and the gym-name registry
 js/data/*.js          the six muscle groups (back, chest, shoulders, arms, legs, core)
 fonts/                Jost (SIL Open Font License)
-img/lift/             466 demonstration photos (public domain, free-exercise-db)
+img/lift/             478 demonstration photos (public domain, free-exercise-db)
 icons/                app icons (PNG, generated)
 tools/validate.mjs    checks the data against the curation rules
 tools/test-builder.mjs checks the day builder against the training rules

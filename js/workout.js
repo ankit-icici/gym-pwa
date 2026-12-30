@@ -449,7 +449,7 @@ function drawDay(mod, filter, len) {
      * Every muscle opens with a compound — that is what anchors it, and
      * skipping it is how you end up with an upper chest trained entirely by
      * flys. A muscle's *second* slot is accessory work by the same logic:
-     * squat then leg extension, bench then fly, barbell row then a pullover.
+     * squat then leg extension, bench then fly, pulldown then a straight-arm pulldown.
      *
      * Both sides degrade on their own. Muscles that are not compound-led
      * never ask for one; muscles with no isolation at all (every rhomboid

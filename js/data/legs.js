@@ -46,8 +46,9 @@ export const group = {
     },
     glutes: {
       first: [
-        "hip-thrust", "barbell-walking-lunge", "dumbbell-reverse-lunge", "cable-pull-through",
-        "barbell-glute-bridge", "step-up-with-knee-raise", "single-leg-glute-bridge",
+        "hip-thrust", "barbell-walking-lunge", "dumbbell-reverse-lunge", "bodyweight-walking-lunge",
+        "cable-pull-through", "barbell-glute-bridge", "barbell-step-up", "step-up-with-knee-raise",
+        "single-leg-glute-bridge",
       ],
       next: [
         "hip-abduction-machine", "cable-kickback", "hip-thrust", "cable-pull-through",
@@ -73,7 +74,7 @@ export const group = {
 };
 
 export const exercises = [
-  /* ─────  QUADS  (15)  ───── */
+  /* ─────  QUADS  (13)  ───── */
   {
     id: "barbell-squat", name: "Barbell Squat",
     equipment: "Barbell", target: "quads", pattern: "compound",
@@ -128,14 +129,14 @@ export const exercises = [
     equipment: "Dumbbell", target: "quads", pattern: "compound",
     secondary: ["calves", "glutes", "hamstrings"],
     level: "Beginner", setsReps: "3 × 10–12 each leg",
-    cues: ["Bells at the sides, chest up", "Step, sink, drive back", "Alternate or walk them"],
+    cues: ["Bells at the sides, chest up", "Step, sink, drive back", "Alternate legs, stay on the spot"],
   },
   {
-    id: "dumbbell-split-squat", name: "Dumbbell Split Squat",
+    id: "dumbbell-split-squat", name: "Dumbbell Bulgarian Split Squat",
     equipment: "Dumbbell", target: "quads", pattern: "compound",
     secondary: ["glutes", "hamstrings"],
     level: "Beginner", setsReps: "3 × 8–10 each leg",
-    cues: ["Feet stay planted — no stepping", "Straight down, straight up", "Front leg does the work"],
+    cues: ["Rear foot on the bench behind you", "Straight down, straight up", "Front leg does the work"],
   },
   {
     id: "bulgarian-split-squat", name: "Bulgarian Split Squat",
@@ -143,13 +144,6 @@ export const exercises = [
     secondary: ["calves", "glutes", "hamstrings"],
     level: "Advanced", setsReps: "3 × 8–10 each leg",
     cues: ["Rear foot on the bench behind you", "Torso slightly forward, sink deep", "Brutal and worth it"],
-  },
-  {
-    id: "barbell-step-up", name: "Barbell Step-Up",
-    equipment: "Barbell", target: "quads", pattern: "compound",
-    secondary: ["calves", "glutes", "hamstrings"],
-    level: "Intermediate", setsReps: "3 × 8–10 each leg",
-    cues: ["Whole foot on the box", "Drive up without pushing off the floor leg", "Control the step down"],
   },
   {
     id: "goblet-squat", name: "Goblet Squat",
@@ -163,7 +157,7 @@ export const exercises = [
     equipment: "Bodyweight", target: "quads", pattern: "compound",
     secondary: ["glutes", "hamstrings"],
     level: "Beginner", setsReps: "3 × 15–20",
-    cues: ["Arms forward for balance", "Full depth, heels down", "Warm-up staple or high-rep burner"],
+    cues: ["Hands behind the head, chest up", "Full depth, heels down", "Warm-up staple or high-rep burner"],
   },
   {
     id: "trap-bar-deadlift", name: "Trap-Bar Deadlift",
@@ -172,19 +166,12 @@ export const exercises = [
     level: "Intermediate", setsReps: "3–4 × 5–8",
     cues: ["Stand in the middle, handles at your sides", "Hips down, chest up, push the floor away", "Stand tall, no leaning back"],
   },
-  {
-    id: "bodyweight-walking-lunge", name: "Walking Lunge",
-    equipment: "Bodyweight", target: "quads", pattern: "compound",
-    secondary: ["glutes", "hamstrings"],
-    level: "Beginner", setsReps: "3 × as many as you can",
-    cues: ["Long step, back knee almost to the floor", "Push through the front heel", "Chest up all the way across"],
-  },
 
   /* ─────  HAMSTRINGS  (11)  ───── */
   {
     id: "romanian-deadlift", name: "Romanian Deadlift",
     equipment: "Barbell", target: "hamstrings", pattern: "compound",
-    secondary: ["calves", "glutes", "erectors"],
+    secondary: ["glutes", "erectors"],
     level: "Intermediate", setsReps: "3–4 × 8–10",
     cues: ["Soft knees, hips push back", "Bar slides down the thighs", "Stop where the hamstrings scream — stand tall"],
   },
@@ -259,7 +246,7 @@ export const exercises = [
     cues: ["Hips stay bridged the whole set", "Drag the ball in with the heels", "Roll out slow"],
   },
 
-  /* ─────  GLUTES  (13)  ───── */
+  /* ─────  GLUTES  (15)  ───── */
   {
     id: "hip-abduction-machine", name: "Hip Abduction Machine",
     equipment: "Machine", target: "glutes", pattern: "isolation",
@@ -270,14 +257,14 @@ export const exercises = [
   {
     id: "hip-thrust", name: "Hip Thrust",
     equipment: "Barbell", target: "glutes", pattern: "compound",
-    secondary: ["calves", "hamstrings"],
+    secondary: ["hamstrings", "quads"],
     level: "Intermediate", setsReps: "3–4 × 8–12",
     cues: ["Shoulder blades on the bench, bar on the hips", "Drive until the body is a tabletop", "Chin tucked, hard glute squeeze"],
   },
   {
     id: "barbell-glute-bridge", name: "Barbell Glute Bridge",
     equipment: "Barbell", target: "glutes", pattern: "compound",
-    secondary: ["calves", "hamstrings"],
+    secondary: ["hamstrings", "quads"],
     level: "Intermediate", setsReps: "3 × 10–12",
     cues: ["Floor version of the hip thrust", "Push through the heels", "One-second squeeze at the top"],
   },
@@ -331,6 +318,13 @@ export const exercises = [
     cues: ["Step up, drive the other knee high", "Control the way down", "Glutes and balance together"],
   },
   {
+    id: "barbell-step-up", name: "Barbell Step-Up",
+    equipment: "Barbell", target: "glutes", pattern: "compound",
+    secondary: ["quads", "hamstrings", "calves"],
+    level: "Intermediate", setsReps: "3 × 8–10 each leg",
+    cues: ["Whole foot on the box", "Drive up without pushing off the floor leg", "Control the step down"],
+  },
+  {
     id: "flutter-kicks", name: "Flutter Kicks",
     equipment: "Bodyweight", target: "glutes", pattern: "isolation",
     secondary: ["hamstrings"],
@@ -343,6 +337,13 @@ export const exercises = [
     secondary: ["quads", "hamstrings", "calves"],
     level: "Intermediate", setsReps: "3 × 10–12 each leg",
     cues: ["Long step, slight lean from the hips", "Back knee almost to the floor", "Drive up through the front heel"],
+  },
+  {
+    id: "bodyweight-walking-lunge", name: "Walking Lunge",
+    equipment: "Bodyweight", target: "glutes", pattern: "compound",
+    secondary: ["quads", "hamstrings"],
+    level: "Beginner", setsReps: "3 × as many as you can",
+    cues: ["Long step, slight lean from the hips", "Back knee almost to the floor", "Push through the front heel"],
   },
   {
     id: "dumbbell-reverse-lunge", name: "Dumbbell Reverse Lunge",
@@ -376,10 +377,10 @@ export const exercises = [
   },
   {
     id: "donkey-calf-raise", name: "Donkey Calf Raise",
-    equipment: "Machine", target: "calves", pattern: "isolation",
+    equipment: "Bodyweight", target: "calves", pattern: "isolation",
     secondary: [],
     level: "Intermediate", setsReps: "3 × 12–15",
-    cues: ["Hinged at the hips, calves loaded deep", "Old-school and unmatched", "Full stretch every rep"],
+    cues: ["Bend at the hips, hands on a bench", "A partner on your hips adds the weight", "Full stretch every rep"],
   },
   {
     id: "smith-calf-raise", name: "Smith Calf Raise",
