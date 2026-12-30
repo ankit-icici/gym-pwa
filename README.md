@@ -28,6 +28,9 @@ muscle it primarily trains:
 - **Browse by muscle.** Exercises are grouped under the muscle they actually
   train, named the way trainers say it — Lats, Upper Back, Lower Back, Rear
   Delts, Traps, Quads — and filterable by equipment.
+- **Perfect replacements.** Machine taken? The foot of each exercise page plays
+  the same movement done with other equipment or another grip, for the same main
+  muscle. Tap one to open it.
 - **Real demonstrations.** Every exercise is shown by a real lifter — the
   starting position and the peak of the rep, cross-faded on a loop. Tap the
   photo to step between positions and study them. Photography is from the
@@ -46,8 +49,7 @@ muscle it primarily trains:
   movement borrows — so it never comes out as three pulldowns, four machines in
   a row, or a back day that puts the biceps under all six exercises.
 - **Arms and Core have a fixed plan.** Four biceps, four triceps and one forearm
-  exercise;
-  four exercises for core.
+  exercise; four exercises for core.
 - **Every other day ends on a bodyweight movement.** Push-ups to close a chest day,
   chin-ups to close a back day — an extra "+1" on top of the length you chose,
   not one of the exercises counted against it.

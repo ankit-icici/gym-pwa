@@ -169,6 +169,25 @@ for (const file of groupFiles) {
   }
 }
 
+/* A replacement on the exercise page (js/swaps.js) trains the same main muscle,
+   belongs to the same group, and is listed once. */
+{
+  const { swapLines, swapsFor } = await import(path.join(ROOT, 'js/swaps.js'));
+  const seen = new Set();
+  const mods = await Promise.all(['back', 'chest', 'shoulders', 'arms', 'legs', 'core'].map((g) => import(path.join(ROOT, `js/data/${g}.js`))));
+  for (const line of swapLines) {
+    if (line.length < 2) note(`js/swaps.js: "${line}" stands alone; leave it out`);
+    const home = mods.find((m) => m.byId[line[0]]);
+    for (const id of line) {
+      if (seen.has(id)) note(`js/swaps.js lists "${id}" twice`);
+      seen.add(id);
+      if (!home?.byId[id]) note(`js/swaps.js: "${id}" is no exercise of the same group as "${line[0]}"`);
+      else if (home.byId[id].target !== home.byId[line[0]].target) note(`js/swaps.js: "${id}" and "${line[0]}" train different main muscles`);
+      else if (swapsFor(id, home.byId).length !== line.length - 1) note(`js/swaps.js: "${id}" does not get its whole line`);
+    }
+  }
+}
+
 /*
  * Every region shown in the UI needs a gym-floor display name, and the body
  * map has to be internally consistent: a key listed in PAINT_ORDER without a

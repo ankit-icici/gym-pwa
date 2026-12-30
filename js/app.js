@@ -1,7 +1,7 @@
 import { createAnatomy, MUSCLES } from './anatomy.js';
 import { buildWorkout, planLength, withAbs, openDay, pickFor, dateKey } from './workout.js';
 import { searchExercises } from './search.js';
-import { dayHtml, showPick, showStop, firstOpen, nextStop, kitOf } from './board.js';
+import { swapsHtml, dayHtml, showPick, showStop, firstOpen, nextStop, kitOf } from './board.js';
 import { focusOn } from './focus.js';
 import { mountHome } from './home.js';
 
@@ -412,6 +412,9 @@ async function screenGroup(gid) {
     </div>`;
 }
 
+/* Exercises whose long list of replacements was opened, so it still is on return. */
+const allSwaps = new Set();
+
 async function screenDetail(gid, eid) {
   const mod = await loadGroup(gid);
   const e = mod?.byId[eid];
@@ -439,7 +442,8 @@ async function screenDetail(gid, eid) {
       </div>
       <div class="section"><h3>Form cues</h3></div>
       <ul class="cues">${e.cues.map((c) => `<li>${c}</li>`).join('')}</ul>
-    </div>`;
+    </div>
+    ${swapsHtml(mod, e.id, gid, allSwaps.has(e.id))}`;
 
   hydrateAnatomy(mod);
   mountPlayer(document.getElementById('demo-box'), e, demo);
@@ -670,6 +674,18 @@ document.addEventListener('click', async (ev) => {
 
   const jump = ev.target.closest('[data-num]');
   if (jump) { goStop(parseRoute().group, jump.dataset.num === 'all' ? 'all' : +jump.dataset.num, { jump: true }); return; }
+
+  const more = ev.target.closest('[data-all-swaps]');
+  if (more) {
+    const id = more.dataset.allSwaps;
+    allSwaps.add(id);
+    const { group } = parseRoute();
+    const box = more.closest('.swaps');
+    const shown = box.querySelectorAll('[data-swap]').length;
+    box.outerHTML = swapsHtml(cache.get(group), id, group, true);
+    root.querySelectorAll('[data-swap]')[shown]?.focus({ preventScroll: true });
+    return;
+  }
 
   const change = ev.target.closest('[data-change]');
   if (change) { goStop(parseRoute().group, +change.dataset.change, { one: true }); return; }

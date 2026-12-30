@@ -105,6 +105,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round
 .an-muscle.is-secondary { fill: var(--mark); opacity: .35; } .an-muscle.is-primary { fill: var(--mark); opacity: 1; }
 .cues li { padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; } .cues li:last-child { border: 0; }
 
+/* What can stand in for it: the clips of a day, dark in both themes. */
+.swaps { width: 100%; max-width: var(--maxw); margin: 32px auto 0; } .swaps h3 { font-size: 21px; font-weight: var(--strong); letter-spacing: -.01em; } .swaps p { color: var(--text-2); margin-bottom: 14px; }
+.swaps .wall { grid-auto-rows: 248px; } .swaps .clip { --bg: #0b1612; } .swaps .btn { margin-top: 20px; }
+
 /* ---------- a day: one screen at a time, four clips per position ----------
    Dark in both themes, like the stage on the home screen. */
 [data-screen="workout"] { --bg: #0b1612; --raise: #14231d; --line: #263a32; --text: #eef3ec; --text-2: #a6b8ae; --mark: #dcc48c; --btn: #eef3ec; --btn-text: #0b1612; color-scheme: dark; }

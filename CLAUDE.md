@@ -344,6 +344,25 @@ a "list doesnt look good". So (`js/board.js`, fed by `slotOptions`):
   wide tile lets the photo stop short of its sides instead of cutting a head.
 - `tools/test-builder.mjs` picks whole days, in order and at random, and asserts all of this.
 
+### Replacements on the exercise page
+
+The owner, December 30, 2026: the exercise page "should also show other variants
+of the same exercise but maybe different grip or equipment ... same in terms of
+movement and muscle targeting. they should be perfect replacements", as a grid at
+the bottom with the clips running, or a better way.
+
+- Authored in `js/swaps.js`, apart from `js/variants.js`: that one keeps
+  look-alikes from being offered together and is looser (a trap-bar deadlift is a
+  deadlift there, but trains quads). Here a line has one movement and one main
+  muscle; `tools/validate.mjs` checks the muscle, the group and doubles.
+- First comes the closest match for every other kind of equipment (a Smith
+  machine counts as its own), then the rest. More than eight open as six plus
+  "Show all"; that limit is Claude's decision.
+- 38 exercises have no true replacement in the app, so they show no section.
+  Never fill one with something merely similar.
+- A new exercise belongs in a line there if it has a true equal.
+- No weight or reps logging, streaks or goals: turned down December 28, 2026.
+
 ### What gets recommended
 
 The owner's brief: match what a top bodybuilder would do, from research, "should
@@ -461,6 +480,7 @@ js/frame.js           where the lifter is in each photo, for the tall clips
 js/home.js            the home screen: the stage, its icons and buttons
 js/figure.js          outlines of the muscle figure in the home icons (MIT)
 js/variants.js        which exercises are the same exercise
+js/swaps.js           perfect replacements, for the foot of the exercise page
 js/focus.js           where the lifter is in each photo, for the thumbnails
 js/search.js          cross-group exercise search (its own screen) — pure, no DOM
 js/anatomy.js         front + back body maps (SVG) + the gym-name registry

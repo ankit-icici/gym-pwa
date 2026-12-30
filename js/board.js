@@ -7,6 +7,7 @@
 import { MUSCLES } from './anatomy.js';
 import { slotOptions } from './workout.js';
 import { frameOn } from './frame.js';
+import { swapsFor } from './swaps.js';
 
 /** Keep short hyphenated words whole, so a name never breaks as “Pull- / Up”. */
 export const tidy = (name) => name.replace(/\S+-\S+/g, (w) => (w.length < 11 ? `<span class="nb">${w}</span>` : w));
@@ -56,6 +57,25 @@ const wholeDay = (mod, items, gid, icon) => `
           </li>`;
         }).join('')}
       </ol>`;
+
+/* Up to eight replacements show at once; a longer list opens with six, which
+   always hold every kind of equipment there is, and a button for the rest. */
+const SOME = 6;
+
+/** The foot of the exercise page: what can stand in for it, all playing. */
+export function swapsHtml(mod, id, gid, all = false) {
+  const list = swapsFor(id, mod.byId);
+  if (!list.length) return '';
+  const some = all || list.length <= SOME + 2 ? list : list.slice(0, SOME);
+  return `<section class="swaps">
+      <div class="wrap"><h3>${list.length > 1 ? 'Perfect replacements' : 'Perfect replacement'}</h3><p>Same movement, same main muscle.</p></div>
+      <div class="wall">${some.map((e) => `<button class="clip" data-go="#/g/${gid}/e/${e.id}" data-swap="${e.id}" ${long(e)}>
+        ${film(e, mod.demo)}
+        <span class="clip-text"><span class="clip-name">${tidy(e.name)}</span><span class="clip-kit">${kitOf(e)}</span></span>
+      </button>`).join('')}</div>
+      ${some.length < list.length ? `<div class="wrap"><button class="btn btn-ghost" data-all-swaps="${id}">Show all ${list.length}</button></div>` : ''}
+    </section>`;
+}
 
 export function dayHtml(mod, { items, filter }, gid, icon) {
   const set = isSet(items);
